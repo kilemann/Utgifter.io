@@ -1,5 +1,9 @@
 # Endringslogg – Utgifter
 
+## v1.0.1 – 2026-11-29
+- Tydeligere melding ved tilkoblingstest når backup-fila ikke er opprettet ennå
+- Meldinger vises lenger, så de rekker å bli lest
+
 ## v1.0.0 – 2026-11-29
 - Første versjon
 - Faste utgifter per kategori, med frekvens måned/kvartal/halvår/år omregnet til per måned
