@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1016">
+<title>Utgifter</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#0e1016; --bg2:#141821; --card:#191e29; --card2:#202636; --line:#2a3142;
+  --txt:#e9edf5; --mut:#8b93a7; --acc:#2dd4bf; --acc2:#8b5cf6;
+  --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; --up:#f87171; --down:#4ade80;
+  --r:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px}
+body{min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.num{font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--txt);background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)}
+input[type=month]{color-scheme:dark}
+label{display:block;font-size:13px;color:var(--mut);margin:14px 0 6px}
+
+/* topp */
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:rgba(14,16,22,.85);backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.04)}
+.info-btn{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--mut);color:var(--mut);font-weight:700;font-family:Georgia,serif;font-style:italic;display:grid;place-items:center;flex:none}
+.title{font-weight:700;font-size:18px;letter-spacing:.2px}
+.ver{font-size:12px;color:var(--mut);margin-left:4px}
+.sync{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mut);padding:6px 10px;border-radius:99px;background:var(--card)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mut)}
+.dot.ok{background:var(--ok)} .dot.warn{background:var(--warn)} .dot.err{background:var(--err)}
+.dot.busy{background:var(--acc);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+
+main{max-width:640px;margin:0 auto;padding:16px}
+.view{display:none}.view.on{display:block;animation:fade .2s}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}}
+
+/* hero */
+.hero{border-radius:24px;padding:22px 20px;background:radial-gradient(120% 140% at 0% 0%,rgba(45,212,191,.22),transparent 55%),radial-gradient(120% 140% at 100% 100%,rgba(139,92,246,.28),transparent 55%),var(--card);border:1px solid rgba(255,255,255,.06)}
+.hero .lbl{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:1px}
+.hero .big{font-size:42px;font-weight:800;margin:4px 0 2px;letter-spacing:-1px}
+.hero .big small{font-size:18px;font-weight:600;color:var(--mut);margin-left:4px}
+.hero-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.pill{background:rgba(0,0,0,.25);border-radius:14px;padding:10px 12px}
+.pill .k{font-size:12px;color:var(--mut)} .pill .v{font-size:17px;font-weight:700;margin-top:2px}
+.up{color:var(--up)} .down{color:var(--down)}
+
+/* donut */
+.card{background:var(--card);border-radius:var(--r);padding:16px;margin-top:14px;border:1px solid rgba(255,255,255,.04)}
+.card h3{margin:0 0 12px;font-size:15px;color:var(--mut);font-weight:600}
+.donut-wrap{display:flex;gap:16px;align-items:center}
+.donut-wrap svg{flex:none}
+.legend{flex:1;display:grid;gap:7px;font-size:14px}
+.legend div{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center}
+.legend i{width:12px;height:12px;border-radius:4px}
+.legend span:last-child{color:var(--mut)}
+
+/* liste */
+.cat{margin-top:18px}
+.cat-h{display:flex;align-items:center;gap:8px;padding:0 4px 8px;font-size:14px;color:var(--mut)}
+.cat-h b{color:var(--txt);font-weight:600}
+.cat-h .sum{margin-left:auto}
+.items{background:var(--card);border-radius:var(--r);overflow:hidden;border:1px solid rgba(255,255,255,.04)}
+.item{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:13px 14px;width:100%;text-align:left;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item:active{background:var(--card2)}
+.ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px}
+.item .n{font-weight:600}
+.item .s{font-size:12.5px;color:var(--mut);margin-top:2px}
+.item .a{text-align:right;font-weight:700}
+.item .a .s{font-weight:400}
+.tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:99px;background:var(--card2);color:var(--mut);margin-left:6px;vertical-align:1px}
+.ended{opacity:.45}
+
+.empty{text-align:center;color:var(--mut);padding:50px 20px}
+.empty .e{font-size:54px}
+
+/* knapper */
+.fab{position:fixed;right:20px;bottom:calc(96px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:20px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-size:32px;box-shadow:0 10px 30px rgba(139,92,246,.45);z-index:15}
+.btn{display:block;width:100%;padding:14px;border-radius:14px;background:var(--card2);font-weight:600;margin-top:10px}
+.btn.pri{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff}
+.btn.danger{background:rgba(239,68,68,.12);color:#fca5a5}
+.btn.danger.armed{background:var(--err);color:#fff}
+.btn:disabled{opacity:.5}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* bunnmeny */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(3,1fr);background:rgba(20,24,33,.92);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{padding:10px 0 12px;font-size:11.5px;color:var(--mut);display:grid;justify-items:center;gap:3px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--acc)}
+
+/* ark (bottom sheet) */
+.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+.backdrop.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:92vh;overflow:auto;background:var(--bg2);border-radius:24px 24px 0 0;padding:10px 18px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);visibility:hidden;transition:transform .25s cubic-bezier(.2,.8,.2,1),visibility 0s .25s;max-width:640px;margin:0 auto;border-top:1px solid var(--line)}
+.sheet.on{transform:none;visibility:visible;transition-delay:0s}
+.grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 10px}
+.sheet h2{margin:4px 0 6px;font-size:20px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-radius:12px;padding:4px;gap:4px}
+.seg button{padding:10px 0;border-radius:9px;font-size:14px;color:var(--mut)}
+.seg button.on{background:var(--card2);color:var(--txt);font-weight:600}
+.calc{margin-top:10px;font-size:14px;color:var(--mut)}
+.calc b{color:var(--acc)}
+.hist{margin-top:6px;background:var(--card);border-radius:12px}
+.hist div{display:grid;grid-template-columns:1fr auto auto 32px;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px}
+.hist div:last-child{border-bottom:0}
+.hist .x{color:var(--mut);font-size:18px}
+.chk{display:flex;align-items:center;gap:10px;margin-top:16px;font-size:15px}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+
+/* historikk */
+.chart{width:100%;height:auto;display:block;touch-action:pan-y}
+.tip{font-size:14px;color:var(--mut);min-height:20px;margin-top:6px;text-align:center}
+.tip b{color:var(--txt)}
+.rank div{display:grid;grid-template-columns:1fr auto auto;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line);font-size:14px;align-items:center}
+.rank div:last-child{border-bottom:0}
+.range{display:flex;gap:6px;margin-bottom:12px}
+.range button{padding:6px 12px;border-radius:99px;background:var(--card2);font-size:13px;color:var(--mut)}
+.range button.on{background:var(--acc);color:#04221e;font-weight:600}
+
+/* innstillinger */
+.note{font-size:13px;color:var(--mut);line-height:1.45;margin-top:10px}
+.note code{background:var(--card2);padding:1px 5px;border-radius:5px}
+.catrow{display:grid;grid-template-columns:52px 1fr 44px 40px;gap:8px;margin-top:8px;align-items:center}
+.catrow input{padding:10px}
+.catrow input[type=color]{padding:3px;height:44px}
+.status-box{font-size:14px;line-height:1.6}
+
+.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--card2);padding:12px 18px;border-radius:14px;font-size:14px;opacity:0;transition:.25s;z-index:60;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:90vw}
+.toast.on{opacity:1;transform:translateX(-50%)}
+
+.info h3{margin:18px 0 6px;font-size:15px}
+.info ul{margin:4px 0;padding-left:20px;color:var(--mut);font-size:14px;line-height:1.5}
+</style>
+</head>
+<body>
+
+<header>
+  <button class="info-btn" id="infoBtn" aria-label="Info">i</button>
+  <div><span class="title">Utgifter</span><span class="ver" id="verLbl"></span></div>
+  <button class="sync" id="syncChip"><span class="dot" id="syncDot"></span><span id="syncTxt">…</span></button>
+</header>
+
+<main>
+  <!-- OVERSIKT -->
+  <section class="view on" id="v-oversikt"></section>
+  <!-- HISTORIKK -->
+  <section class="view" id="v-historikk"></section>
+  <!-- INNSTILLINGER -->
+  <section class="view" id="v-innst"></section>
+</main>
+
+<button class="fab" id="fab" aria-label="Legg til utgift">+</button>
+
+<nav>
+  <button data-v="oversikt" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Oversikt</button>
+  <button data-v="historikk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg>Historikk</button>
+  <button data-v="innst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Innstillinger</button>
+</nav>
+
+<div class="backdrop" id="backdrop"></div>
+<div class="sheet" id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* ================= Konstanter ================= */
+const APP_VERSION = '1.0.0';
+const CHANGELOG = [
+  { v:'1.0.0', d:'2026-11-29', items:[
+    'Første versjon',
+    'Faste utgifter per kategori, med frekvens måned/kvartal/halvår/år omregnet til per måned',
+    'Prishistorikk per utgift – ny pris med «gjelder fra»-måned',
+    'Historikk-graf for månedlig total og liste over største økninger',
+    'Automatisk backup til privat GitHub-repo 30 min etter siste endring, eller manuelt',
+    'Gjenoppretting fra GitHub, eksport/import av JSON',
+    'Fungerer offline (PWA)'
+  ]}
+];
+const DIV = { m:1, q:3, h:6, y:12 };
+const FREQ_LBL = { m:'Måned', q:'Kvartal', h:'Halvår', y:'År' };
+const FREQ_SHORT = { m:'/mnd', q:'/kvartal', h:'/halvår', y:'/år' };
+const AUTO_BACKUP_MS = 30 * 60 * 1000;
+const LS_DATA = 'utgifter.data.v1', LS_CFG = 'utgifter.cfg.v1', LS_SYNC = 'utgifter.sync.v1';
+
+const DEFAULT_CATS = [
+  { id:'bolig', name:'Bolig', icon:'🏠', color:'#2dd4bf' },
+  { id:'strom', name:'Strøm & energi', icon:'⚡', color:'#facc15' },
+  { id:'transport', name:'Transport', icon:'🚗', color:'#60a5fa' },
+  { id:'forsikring', name:'Forsikring', icon:'🛡️', color:'#a78bfa' },
+  { id:'abonnement', name:'Abonnement', icon:'📺', color:'#f472b6' },
+  { id:'lan', name:'Lån', icon:'🏦', color:'#fb923c' },
+  { id:'annet', name:'Annet', icon:'📦', color:'#94a3b8' }
+];
+
+/* ================= Hjelpere ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const kr = (n, dec = 0) => (Math.round(n * 10 ** dec) / 10 ** dec).toLocaleString('nb-NO', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + ' kr';
+const pct = n => (n > 0 ? '+' : '') + n.toLocaleString('nb-NO', { maximumFractionDigits: 1 }) + ' %';
+const ymNow = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+const ymAdd = (ym, n) => { let [y, m] = ym.split('-').map(Number); m += n; y += Math.floor((m - 1) / 12); m = ((m - 1) % 12 + 12) % 12 + 1; return y + '-' + String(m).padStart(2, '0'); };
+const MONTHS = ['jan','feb','mar','apr','mai','jun','jul','aug','sep','okt','nov','des'];
+const ymLbl = ym => { const [y, m] = ym.split('-'); return MONTHS[+m - 1] + ' ' + y; };
+const ymShort = ym => { const [y, m] = ym.split('-'); return MONTHS[+m - 1] + " '" + y.slice(2); };
+const timeLbl = ts => ts ? new Date(ts).toLocaleString('nb-NO', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : '–';
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 2600); }
+function load(key, def) { try { const v = JSON.parse(localStorage.getItem(key)); return v ?? def; } catch { return def; } }
+function save(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { toast('Klarte ikke å lagre lokalt'); } }
+
+/* ================= Tilstand ================= */
+let data = load(LS_DATA, null);
+if (!data || !Array.isArray(data.items)) data = { schema: 1, categories: DEFAULT_CATS.map(c => ({ ...c })), items: [] };
+let cfg = Object.assign({ owner:'kilemann', repo:'utgifter-data', path:'utgifter.json', branch:'main', token:'' }, load(LS_CFG, {}));
+let sync = Object.assign({ dirty:false, lastChange:0, lastBackup:0, remoteSha:null, error:null, busy:false }, load(LS_SYNC, {}));
+sync.busy = false;
+let currentView = 'oversikt';
+let histRange = 24;
+
+function commit() {
+  data.updated = new Date().toISOString();
+  save(LS_DATA, data);
+  sync.dirty = true; sync.lastChange = Date.now(); sync.error = null;
+  save(LS_SYNC, sync);
+  renderAll();
+}
+
+/* ================= Beregninger ================= */
+const sortedPrices = it => [...it.prices].sort((a, b) => a.from.localeCompare(b.from));
+function priceAt(it, ym) {
+  if (it.end && ym > it.end) return null;
+  let p = null;
+  for (const e of sortedPrices(it)) { if (e.from <= ym) p = e; else break; }
+  return p;
+}
+const monthlyAt = (it, ym) => { const p = priceAt(it, ym); return p ? p.amount / DIV[it.freq] : 0; };
+const totalAt = ym => data.items.reduce((s, it) => s + monthlyAt(it, ym), 0);
+const catOf = id => data.categories.find(c => c.id === id) || { id:'?', name:'Uten kategori', icon:'❔', color:'#64748b' };
+const firstYm = () => data.items.flatMap(i => i.prices.map(p => p.from)).sort()[0] || ymNow();
+
+/* ================= Oversikt ================= */
+function renderOversikt() {
+  const now = ymNow();
+  const el = $('#v-oversikt');
+  if (!data.items.length) {
+    el.innerHTML = `<div class="empty"><div class="e">🧾</div><h2>Ingen utgifter ennå</h2>
+      <p>Trykk på <b>+</b> for å legge inn den første faste utgiften.<br>Årlige beløp regnes automatisk om til per måned.</p>
+      ${cfg.token ? '<button class="btn" id="emptyRestore">Hent data fra GitHub</button>' : ''}</div>`;
+    const r = $('#emptyRestore'); if (r) r.onclick = () => restore(false);
+    return;
+  }
+  const total = totalAt(now);
+  const prev = totalAt(ymAdd(now, -12));
+  const diff = total - prev;
+  const diffPct = prev ? diff / prev * 100 : 0;
+
+  // per kategori
+  const byCat = data.categories.map(c => ({ c, items: data.items.filter(i => i.cat === c.id) }));
+  const orphan = data.items.filter(i => !data.categories.some(c => c.id === i.cat));
+  if (orphan.length) byCat.push({ c: catOf('?'), items: orphan });
+  byCat.forEach(g => { g.sum = g.items.reduce((s, i) => s + monthlyAt(i, now), 0); });
+  const withSum = byCat.filter(g => g.sum > 0).sort((a, b) => b.sum - a.sum);
+
+  let h = `<div class="hero">
+    <div class="lbl">Faste utgifter per måned</div>
+    <div class="big num">${kr(total).replace(' kr', '')}<small>kr</small></div>
+    <div class="hero-row">
+      <div class="pill"><div class="k">Per år</div><div class="v num">${kr(total * 12)}</div></div>
+      <div class="pill"><div class="k">Siste 12 mnd</div><div class="v num ${diff > 0.5 ? 'up' : diff < -0.5 ? 'down' : ''}">${prev ? (diff >= 0 ? '+' : '') + kr(diff) + ' <small style="font-weight:500">(' + pct(diffPct) + ')</small>' : '–'}</div></div>
+    </div></div>`;
+
+  if (withSum.length) h += `<div class="card"><h3>Fordeling</h3><div class="donut-wrap">${donut(withSum, total)}
+      <div class="legend">${withSum.map(g => `<div><i style="background:${g.c.color}"></i><span>${esc(g.c.name)}</span><span class="num">${Math.round(g.sum / total * 100)} %</span></div>`).join('')}</div></div></div>`;
+
+  for (const g of byCat) {
+    if (!g.items.length) continue;
+    const items = [...g.items].sort((a, b) => (!!isEnded(a, now) - !!isEnded(b, now)) || monthlyAt(b, now) - monthlyAt(a, now));
+    h += `<div class="cat"><div class="cat-h"><span>${g.c.icon}</span><b>${esc(g.c.name)}</b><span class="sum num">${kr(g.sum)}/mnd</span></div><div class="items">`;
+    for (const it of items) {
+      const p = priceAt(it, now);
+      const ended = isEnded(it, now);
+      const upcoming = !p && !ended;
+      const m = monthlyAt(it, now);
+      const prevP = priceBefore(it, now);
+      let sub = it.freq === 'm' ? 'Månedlig' : (p ? kr(p.amount) + FREQ_SHORT[it.freq] : FREQ_LBL[it.freq]);
+      if (ended) sub = 'Avsluttet ' + ymLbl(it.end);
+      if (upcoming) { const f = sortedPrices(it)[0]; sub = 'Starter ' + ymLbl(f.from); }
+      let chg = '';
+      if (p && prevP) { const d = (p.amount - prevP.amount) / prevP.amount * 100; if (Math.abs(d) >= 0.05) chg = `<span class="${d > 0 ? 'up' : 'down'}">${pct(d)}</span> · `; }
+      h += `<button class="item ${ended || upcoming ? 'ended' : ''}" data-id="${it.id}">
+        <span class="ico" style="background:${g.c.color}22">${g.c.icon}</span>
+        <span><div class="n">${esc(it.name)}</div><div class="s">${sub}${it.note ? ' · ' + esc(it.note) : ''}</div></span>
+        <span class="a num">${ended || upcoming ? '–' : kr(m)}<div class="s">${chg}${p ? 'fra ' + ymShort(p.from) : ''}</div></span></button>`;
+    }
+    h += `</div></div>`;
+  }
+  el.innerHTML = h;
+  el.querySelectorAll('.item').forEach(b => b.onclick = () => openItem(b.dataset.id));
+}
+const isEnded = (it, ym) => it.end && ym > it.end;
+function priceBefore(it, ym) {
+  const ps = sortedPrices(it).filter(p => p.from <= ym);
+  return ps.length >= 2 ? ps[ps.length - 2] : null;
+}
+function donut(groups, total) {
+  const R = 52, C = 2 * Math.PI * R; let off = 0;
+  const segs = groups.map(g => { const len = g.sum / total * C; const s = `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${g.c.color}" stroke-width="20" stroke-dasharray="${Math.max(len - 2, 0.1)} ${C}" stroke-dashoffset="${-off}" />`; off += len; return s; }).join('');
+  return `<svg width="140" height="140" viewBox="0 0 140 140"><g transform="rotate(-90 70 70)">${segs}</g>
+    <text x="70" y="66" text-anchor="middle" fill="#8b93a7" font-size="11">per mnd</text>
+    <text x="70" y="84" text-anchor="middle" fill="#e9edf5" font-size="15" font-weight="700">${Math.round(total).toLocaleString('nb-NO')}</text></svg>`;
+}
+
+/* ================= Rediger utgift ================= */
+let edit = null;
+function openItem(id) {
+  const it = id ? data.items.find(i => i.id === id) : null;
+  edit = it ? JSON.parse(JSON.stringify(it)) : { id: uid(), name:'', cat: data.categories[0]?.id || 'annet', freq:'m', note:'', end:null, prices:[] };
+  edit._new = !it;
+  const cur = it ? priceAt(it, ymNow()) || sortedPrices(it).slice(-1)[0] : null;
+  edit._amount = cur ? cur.amount : '';
+  edit._from = ymNow();
+  renderSheet();
+  openSheet();
+  if (!it) setTimeout(() => $('#fName')?.focus(), 280);
+}
+function renderSheet() {
+  const e = edit;
+  const ps = sortedPrices(e).reverse();
+  $('#sheetBody').innerHTML = `
+    <h2>${e._new ? 'Ny utgift' : 'Rediger utgift'}</h2>
+    <label>Navn</label><input id="fName" value="${esc(e.name)}" placeholder="F.eks. Bilforsikring" autocomplete="off">
+    <label>Kategori</label><select id="fCat">${data.categories.map(c => `<option value="${c.id}" ${c.id === e.cat ? 'selected' : ''}>${c.icon} ${esc(c.name)}</option>`).join('')}</select>
+    <label>Betales per</label><div class="seg" id="fFreq">${Object.keys(DIV).map(k => `<button data-f="${k}" class="${k === e.freq ? 'on' : ''}">${FREQ_LBL[k]}</button>`).join('')}</div>
+    <div class="row2">
+      <div><label>${e._new ? 'Beløp' : 'Pris'} (kr ${FREQ_SHORT[e.freq]})</label><input id="fAmount" type="number" inputmode="decimal" step="any" value="${e._amount}" placeholder="0"></div>
+      <div><label>Gjelder fra</label><input id="fFrom" type="month" value="${e._from}"></div>
+    </div>
+    <div class="calc" id="fCalc"></div>
+    ${!e._new ? `<div class="note">Endrer du prisen, lagres den som en ny pris fra valgt måned – den gamle beholdes i historikken. Samme måned som en eksisterende pris overskriver den.</div>` : ''}
+    <label>Notat (valgfritt)</label><input id="fNote" value="${esc(e.note)}" placeholder="F.eks. forfaller i mars">
+    ${!e._new && ps.length ? `<label>Prishistorikk</label><div class="hist">${ps.map(p => `<div><span>${ymLbl(p.from)}</span><span class="num">${kr(p.amount)}${FREQ_SHORT[e.freq]}</span><span class="num" style="color:var(--mut)">${kr(p.amount / DIV[e.freq])}/mnd</span><button class="x" data-del="${p.from}" aria-label="Slett pris">×</button></div>`).join('')}</div>` : ''}
+    ${!e._new ? `<label class="chk"><input type="checkbox" id="fEnded" ${e.end ? 'checked' : ''}> Avsluttet (sagt opp)</label>
+      <div id="fEndWrap" style="display:${e.end ? 'block' : 'none'}"><label>Siste måned betalt</label><input id="fEnd" type="month" value="${e.end || ymAdd(ymNow(), -1)}"></div>` : ''}
+    <button class="btn pri" id="fSave">Lagre</button>
+    ${!e._new ? `<button class="btn danger" id="fDel">Slett utgift</button>` : ''}
+    <button class="btn" id="fCancel">Avbryt</button>`;
+
+  const upd = () => {
+    e.name = $('#fName').value; e.cat = $('#fCat').value; e.note = $('#fNote').value;
+    e._amount = $('#fAmount').value; e._from = $('#fFrom').value;
+    const a = parseFloat(String(e._amount).replace(',', '.'));
+    $('#fCalc').innerHTML = a > 0 && e.freq !== 'm' ? `= <b class="num">${kr(a / DIV[e.freq], 0)}</b> per måned · ${kr(a * 12 / DIV[e.freq])} per år` : (a > 0 ? `= <b class="num">${kr(a * 12)}</b> per år` : '');
+  };
+  ['#fName', '#fCat', '#fNote', '#fAmount', '#fFrom'].forEach(s => $(s).addEventListener('input', upd));
+  upd();
+  $('#fFreq').querySelectorAll('button').forEach(b => b.onclick = () => {
+    upd();
+    const nf = b.dataset.f; if (nf === e.freq) return;
+    // Behold samme månedsbeløp: regn om lagrede priser og feltet til ny frekvens
+    const k = DIV[nf] / DIV[e.freq];
+    const round = v => Math.round(v * 100) / 100;
+    if (!e._new) e.prices = e.prices.map(p => ({ ...p, amount: round(p.amount * k) }));
+    const a = parseFloat(String(e._amount).replace(',', '.'));
+    if (a > 0 && !e._new) e._amount = round(a * k);
+    e.freq = nf; renderSheet();
+  });
+  $('#sheetBody').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    upd(); e.prices = e.prices.filter(p => p.from !== b.dataset.del); renderSheet();
+  });
+  const endChk = $('#fEnded'); if (endChk) endChk.onchange = () => { $('#fEndWrap').style.display = endChk.checked ? 'block' : 'none'; };
+  $('#fCancel').onclick = closeSheet;
+  $('#fSave').onclick = () => { upd(); saveItem(); };
+  const del = $('#fDel');
+  if (del) del.onclick = () => {
+    if (!del.classList.contains('armed')) { del.classList.add('armed'); del.textContent = 'Trykk igjen for å slette'; setTimeout(() => { del.classList.remove('armed'); del.textContent = 'Slett utgift'; }, 3000); return; }
+    data.items = data.items.filter(i => i.id !== e.id); closeSheet(); commit(); toast('Utgift slettet');
+  };
+}
+function saveItem() {
+  const e = edit;
+  const name = e.name.trim();
+  if (!name) { toast('Gi utgiften et navn'); $('#fName').focus(); return; }
+  const a = parseFloat(String(e._amount).replace(',', '.'));
+  const from = e._from || ymNow();
+  if (e._new && !(a > 0)) { toast('Legg inn et beløp'); $('#fAmount').focus(); return; }
+  if (a > 0) {
+    const at = priceAt({ ...e, end: null }, from);
+    if (at && at.from === from) at.amount = a;                  // samme måned → overskriv
+    else if (!at || at.amount !== a) e.prices.push({ from, amount: a }); // ny pris fra måned
+  }
+  if (!e.prices.length) { toast('Utgiften må ha minst én pris'); return; }
+  const endChk = $('#fEnded');
+  e.end = endChk && endChk.checked ? ($('#fEnd').value || ymNow()) : null;
+  const clean = { id: e.id, name, cat: e.cat, freq: e.freq, note: e.note.trim(), end: e.end, prices: sortedPrices(e) };
+  const idx = data.items.findIndex(i => i.id === e.id);
+  if (idx >= 0) data.items[idx] = clean; else data.items.push(clean);
+  closeSheet(); commit();
+  toast(e._new ? 'Utgift lagt til' : 'Lagret');
+}
+function openSheet() { $('#backdrop').classList.add('on'); $('#sheet').classList.add('on'); }
+function closeSheet() { $('#backdrop').classList.remove('on'); $('#sheet').classList.remove('on'); }
+$('#backdrop').onclick = closeSheet;
+
+/* ================= Historikk ================= */
+function renderHistorikk() {
+  const el = $('#v-historikk');
+  if (!data.items.length) { el.innerHTML = `<div class="empty"><div class="e">📈</div><p>Historikken fylles opp når du legger inn utgifter og prisendringer.</p></div>`; return; }
+  const now = ymNow();
+  const start = histRange === 0 ? firstYm() : ymAdd(now, -(histRange - 1));
+  const months = []; for (let m = start; m <= now; m = ymAdd(m, 1)) months.push(m);
+  if (months.length < 2) months.unshift(ymAdd(now, -1));
+  const vals = months.map(totalAt);
+
+  // største endringer siste 12 mnd
+  const ref = ymAdd(now, -12);
+  const ranks = data.items.map(it => {
+    const a = monthlyAt(it, ref), b = monthlyAt(it, now);
+    return { it, a, b, d: b - a };
+  }).filter(r => Math.abs(r.d) >= 0.5).sort((x, y) => y.d - x.d);
+
+  const tNow = totalAt(now), tRef = totalAt(ref);
+  el.innerHTML = `
+    <div class="card">
+      <div class="range">${[[12,'1 år'],[24,'2 år'],[60,'5 år'],[0,'Alt']].map(([v,l]) => `<button data-r="${v}" class="${v === histRange ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <h3>Månedlig total</h3>
+      ${lineChart(months, vals)}
+      <div class="tip" id="tip">Trykk på grafen for å se en måned</div>
+    </div>
+    <div class="card"><h3>Endring siste 12 måneder</h3>
+      <div class="hero-row" style="margin-top:0">
+        <div class="pill"><div class="k">${ymLbl(ref)}</div><div class="v num">${kr(tRef)}</div></div>
+        <div class="pill"><div class="k">Nå</div><div class="v num">${kr(tNow)}</div></div>
+      </div>
+      <div class="rank" style="margin-top:10px">${ranks.length ? ranks.map(r => `<div><span>${catOf(r.it.cat).icon} ${esc(r.it.name)}${!r.a ? '<span class="tag">ny</span>' : !r.b ? '<span class="tag">avsluttet</span>' : ''}</span>
+        <span class="num ${r.d > 0 ? 'up' : 'down'}">${r.d > 0 ? '+' : ''}${kr(r.d)}</span>
+        <span class="num" style="color:var(--mut);min-width:58px;text-align:right">${r.a && r.b ? pct(r.d / r.a * 100) : ''}</span></div>`).join('') : '<div style="color:var(--mut)">Ingen endringer siste 12 måneder</div>'}</div>
+    </div>`;
+  el.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { histRange = +b.dataset.r; renderHistorikk(); });
+  bindChart(months, vals);
+}
+// Y-akse: minst 5 % luft rundt verdiene, så små økninger synes uten å bli overdrevet
+function yScale(vals) {
+  const hi = Math.max(...vals), lo = Math.min(...vals);
+  const pad = Math.max((hi - lo) * 0.5, hi * 0.05, 50);
+  return [Math.max(0, lo - pad), hi + pad * 0.4];
+}
+function lineChart(months, vals) {
+  const W = 600, H = 240, pl = 8, pr = 8, pt = 16, pb = 28;
+  const [mn, mx] = yScale(vals);
+  const x = i => pl + i * (W - pl - pr) / (months.length - 1);
+  const y = v => pt + (1 - (v - mn) / (mx - mn)) * (H - pt - pb);
+  // trappetrinn – prisen gjelder hele måneden
+  let d = `M${x(0)},${y(vals[0])}`;
+  for (let i = 1; i < vals.length; i++) d += ` H${x(i)} V${y(vals[i])}`;
+  const area = d + ` V${H - pb} H${x(0)} Z`;
+  const step = Math.ceil(months.length / 6);
+  const lbls = months.map((m, i) => (i % step === 0 || i === months.length - 1) && !(i !== months.length - 1 && months.length - 1 - i < step * 0.8) ? `<text x="${x(i)}" y="${H - 8}" fill="#8b93a7" font-size="13" text-anchor="${i === 0 ? 'start' : i === months.length - 1 ? 'end' : 'middle'}">${ymShort(m)}</text>` : '').join('');
+  const grid = [0, 0.5, 1].map(f => { const v = mn + (mx - mn) * f; return `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="#2a3142" stroke-dasharray="3 5"/><text x="${W - pr}" y="${y(v) - 5}" fill="#8b93a7" font-size="12" text-anchor="end">${Math.round(v).toLocaleString('nb-NO')}</text>`; }).join('');
+  return `<svg class="chart" id="chart" viewBox="0 0 ${W} ${H}">
+    <defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2dd4bf" stop-opacity=".35"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></linearGradient>
+    <linearGradient id="gl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>
+    ${grid}<path d="${area}" fill="url(#ga)"/><path d="${d}" fill="none" stroke="url(#gl)" stroke-width="3" stroke-linejoin="round"/>
+    ${lbls}<line id="cur" x1="0" x2="0" y1="${pt}" y2="${H - pb}" stroke="#e9edf5" stroke-opacity=".4" visibility="hidden"/>
+    <circle id="curDot" r="6" fill="#e9edf5" stroke="#0e1016" stroke-width="2" visibility="hidden"/>
+    <rect x="0" y="0" width="${W}" height="${H}" fill="transparent" id="hit"/></svg>`;
+}
+function bindChart(months, vals) {
+  const svg = $('#chart'); if (!svg) return;
+  const W = 600, H = 240, pl = 8, pr = 8, pt = 16, pb = 28;
+  const [mn, mx] = yScale(vals);
+  const show = ev => {
+    const r = svg.getBoundingClientRect();
+    const px = (ev.clientX - r.left) / r.width * W;
+    const i = Math.max(0, Math.min(months.length - 1, Math.round((px - pl) / ((W - pl - pr) / (months.length - 1)))));
+    const cx = pl + i * (W - pl - pr) / (months.length - 1);
+    const cy = pt + (1 - (vals[i] - mn) / (mx - mn)) * (H - pt - pb);
+    const cur = $('#cur'), dot = $('#curDot');
+    cur.setAttribute('x1', cx); cur.setAttribute('x2', cx); cur.setAttribute('visibility', 'visible');
+    dot.setAttribute('cx', cx); dot.setAttribute('cy', cy); dot.setAttribute('visibility', 'visible');
+    const prev = i > 0 ? vals[i] - vals[i - 1] : 0;
+    $('#tip').innerHTML = `${ymLbl(months[i])}: <b class="num">${kr(vals[i])}</b>/mnd${Math.abs(prev) >= 0.5 ? ` <span class="${prev > 0 ? 'up' : 'down'}">(${prev > 0 ? '+' : ''}${kr(prev)})</span>` : ''}`;
+  };
+  svg.addEventListener('pointerdown', show);
+  svg.addEventListener('pointermove', ev => { if (ev.buttons || ev.pointerType === 'mouse') show(ev); });
+}
+
+/* ================= Innstillinger ================= */
+function renderInnst() {
+  const el = $('#v-innst');
+  el.innerHTML = `
+    <div class="card"><h3>☁️ Backup til GitHub</h3>
+      <div class="status-box" id="stBox"></div>
+      <div class="row2"><button class="btn pri" id="bBackup">Ta backup nå</button><button class="btn" id="bRestore">Hent fra GitHub</button></div>
+      <label>Eier</label><input id="cOwner" value="${esc(cfg.owner)}" autocapitalize="off" autocomplete="off">
+      <div class="row2"><div><label>Repo (privat)</label><input id="cRepo" value="${esc(cfg.repo)}" autocapitalize="off" autocomplete="off"></div>
+      <div><label>Fil</label><input id="cPath" value="${esc(cfg.path)}" autocapitalize="off" autocomplete="off"></div></div>
+      <label>Branch</label><input id="cBranch" value="${esc(cfg.branch)}" autocapitalize="off" autocomplete="off">
+      <label>Tilgangstoken</label><input id="cToken" type="password" value="${esc(cfg.token)}" placeholder="github_pat_…" autocomplete="off">
+      <button class="btn" id="bTest">Lagre og test tilkobling</button>
+      <div class="note">Lag en <b>fine-grained personal access token</b> på GitHub (Settings → Developer settings → Fine-grained tokens) med <i>Only select repositories</i> = <code>${esc(cfg.repo)}</code> og <i>Contents: Read and write</i>. Tokenen lagres bare i nettleseren på denne enheten.<br><br>
+      Backup tas automatisk 30 min etter siste endring mens appen er åpen. Lukkes appen før det, tas backupen neste gang du åpner den.</div>
+    </div>
+    <div class="card"><h3>🏷️ Kategorier</h3><div id="catList"></div>
+      <button class="btn" id="bAddCat">+ Ny kategori</button></div>
+    <div class="card"><h3>💾 Fil</h3>
+      <div class="row2"><button class="btn" id="bExport">Eksporter JSON</button><button class="btn" id="bImport">Importer JSON</button></div>
+      <input type="file" id="fileIn" accept="application/json,.json" hidden>
+    </div>`;
+  renderStatusBox(); renderCats();
+  const readCfg = () => { cfg = { owner: $('#cOwner').value.trim(), repo: $('#cRepo').value.trim(), path: $('#cPath').value.trim() || 'utgifter.json', branch: $('#cBranch').value.trim() || 'main', token: $('#cToken').value.trim() }; save(LS_CFG, cfg); };
+  ['#cOwner', '#cRepo', '#cPath', '#cBranch', '#cToken'].forEach(s => $(s).addEventListener('change', () => { readCfg(); renderSync(); }));
+  $('#bTest').onclick = async () => { readCfg(); await testConn(); };
+  $('#bBackup').onclick = () => { readCfg(); backup(true); };
+  $('#bRestore').onclick = () => { readCfg(); restore(true); };
+  $('#bAddCat').onclick = () => { data.categories.push({ id: uid(), name: 'Ny kategori', icon: '🏷️', color: '#64748b' }); commit(); };
+  $('#bExport').onclick = exportJson;
+  $('#bImport').onclick = () => $('#fileIn').click();
+  $('#fileIn').onchange = importJson;
+}
+function renderCats() {
+  const box = $('#catList'); if (!box) return;
+  box.innerHTML = data.categories.map(c => {
+    const used = data.items.some(i => i.cat === c.id);
+    return `<div class="catrow" data-c="${c.id}"><input value="${esc(c.icon)}" data-k="icon" style="text-align:center"><input value="${esc(c.name)}" data-k="name"><input type="color" value="${c.color}" data-k="color">
+      <button class="x" data-rm="${c.id}" ${used ? 'disabled title="I bruk"' : ''} style="font-size:20px;color:var(--mut);${used ? 'opacity:.25' : ''}">×</button></div>`;
+  }).join('');
+  box.querySelectorAll('input').forEach(inp => inp.addEventListener('change', () => {
+    const c = data.categories.find(x => x.id === inp.closest('.catrow').dataset.c);
+    c[inp.dataset.k] = inp.value.trim() || c[inp.dataset.k]; commit();
+  }));
+  box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { if (b.disabled) return; data.categories = data.categories.filter(c => c.id !== b.dataset.rm); commit(); });
+}
+function renderStatusBox() {
+  const b = $('#stBox'); if (!b) return;
+  b.innerHTML = `Siste backup: <b>${timeLbl(sync.lastBackup)}</b><br>Ulagrede endringer: <b>${sync.dirty ? 'Ja – ' + timeLbl(sync.lastChange) : 'Nei'}</b>${sync.error ? `<br><span style="color:#fca5a5">⚠ ${esc(sync.error)}</span>` : ''}`;
+}
+function exportJson() {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `utgifter-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function importJson(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const d = JSON.parse(t); validate(d);
+    if (!confirm(`Erstatte dagens data med ${d.items.length} utgifter fra fila?`)) return;
+    data = d; commit(); toast('Importert');
+  }).catch(e => toast('Ugyldig fil: ' + e.message)).finally(() => { ev.target.value = ''; });
+}
+function validate(d) {
+  if (!d || !Array.isArray(d.items) || !Array.isArray(d.categories)) throw new Error('mangler items/categories');
+  for (const i of d.items) if (!i.id || !Array.isArray(i.prices) || !DIV[i.freq]) throw new Error('ugyldig utgift');
+}
+
+/* ================= GitHub-synk ================= */
+const b64enc = s => { const b = new TextEncoder().encode(s); let bin = ''; for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(bin); };
+const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
+function ghUrl(withRef) { return `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cfg.path.split('/').map(encodeURIComponent).join('/')}${withRef ? '?ref=' + encodeURIComponent(cfg.branch) : ''}`; }
+async function gh(method, body) {
+  const r = await fetch(ghUrl(method === 'GET'), {
+    method, cache: 'no-store',
+    headers: { 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + cfg.token, 'X-GitHub-Api-Version': '2022-11-28', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (r.status === 404 && method === 'GET') return null;
+  if (!r.ok) {
+    let msg = r.status + ''; try { msg += ' ' + (await r.json()).message; } catch {}
+    if (r.status === 401) msg = 'Ugyldig token (401)';
+    if (r.status === 403) msg = 'Ingen tilgang – sjekk at tokenen har Contents: Read and write (403)';
+    if (r.status === 404) msg = 'Fant ikke repo – sjekk eier/repo og at tokenen har tilgang (404)';
+    throw new Error(msg);
+  }
+  return r.json();
+}
+const ready = () => cfg.token && cfg.owner && cfg.repo;
+async function testConn() {
+  if (!ready()) { toast('Fyll inn token, eier og repo'); return; }
+  try {
+    const r = await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`, { cache:'no-store', headers: { 'Accept':'application/vnd.github+json', 'Authorization':'Bearer ' + cfg.token } });
+    if (!r.ok) throw new Error(r.status === 404 ? 'Fant ikke repoet (eller token mangler tilgang)' : 'HTTP ' + r.status);
+    const j = await r.json();
+    const f = await gh('GET');
+    toast(`✓ Koblet til ${j.full_name}${j.private ? ' (privat)' : ' – NB: repoet er offentlig!'}${f ? '' : ' · fila finnes ikke ennå'}`);
+    sync.error = null; save(LS_SYNC, sync); renderSync();
+    if (f && !data.items.length && !sync.dirty) restore(false);
+  } catch (e) { toast('✗ ' + e.message); }
+}
+async function backup(manual) {
+  if (sync.busy) return;
+  if (!ready()) { if (manual) toast('Sett opp GitHub i Innstillinger først'); return; }
+  sync.busy = true; renderSync();
+  try {
+    const remote = await gh('GET');
+    if (remote && remote.sha !== sync.remoteSha) {
+      const msg = sync.remoteSha ? 'Fila på GitHub er endret fra en annen enhet siden siste synk.' : 'Det finnes allerede en backup på GitHub som ikke er hentet til denne enheten.';
+      if (!manual) { sync.conflict = true; throw new Error(msg + ' Velg «Ta backup nå» eller «Hent fra GitHub».'); }
+      if (!confirm(msg + '\n\nOverskrive den med dataene på denne enheten?')) { sync.busy = false; renderSync(); return; }
+    }
+    const snapshotChange = sync.lastChange;
+    const body = { message: `Backup ${new Date().toLocaleString('nb-NO')} (Utgifter v${APP_VERSION}, ${data.items.length} utgifter)`, content: b64enc(JSON.stringify({ ...data, app: 'Utgifter', appVersion: APP_VERSION }, null, 2) + '\n'), branch: cfg.branch };
+    if (remote) body.sha = remote.sha;
+    const res = await gh('PUT', body);
+    sync.remoteSha = res.content.sha; sync.lastBackup = Date.now(); sync.error = null; sync.conflict = false;
+    if (sync.lastChange === snapshotChange) sync.dirty = false;
+    if (manual) toast('✓ Backup lagret på GitHub');
+  } catch (e) {
+    sync.error = e.message; sync.errorAt = Date.now(); if (manual) toast('✗ ' + e.message);
+  } finally {
+    sync.busy = false; save(LS_SYNC, sync); renderSync();
+  }
+}
+async function restore(manual) {
+  if (!ready()) { toast('Sett opp GitHub i Innstillinger først'); return; }
+  try {
+    const f = await gh('GET');
+    if (!f) { toast('Ingen backup-fil funnet på GitHub'); return; }
+    const d = JSON.parse(b64dec(f.content)); validate(d);
+    if (manual && (data.items.length || sync.dirty) && !confirm(`Erstatte dataene på denne enheten med backupen fra GitHub (${d.items.length} utgifter)?`)) return;
+    delete d.app; delete d.appVersion;
+    data = d; save(LS_DATA, data);
+    sync.remoteSha = f.sha; sync.dirty = false; sync.error = null; sync.conflict = false; sync.lastBackup = sync.lastBackup || Date.now();
+    save(LS_SYNC, sync); renderAll(); toast(`✓ Hentet ${d.items.length} utgifter fra GitHub`);
+  } catch (e) { toast('✗ ' + e.message); }
+}
+function renderSync() {
+  const dot = $('#syncDot'), txt = $('#syncTxt');
+  dot.className = 'dot';
+  if (sync.busy) { dot.classList.add('busy'); txt.textContent = 'Lagrer…'; }
+  else if (!ready()) { txt.textContent = 'Ingen backup'; }
+  else if (sync.error) { dot.classList.add('err'); txt.textContent = 'Backup feilet'; }
+  else if (sync.dirty) { dot.classList.add('warn'); const left = Math.max(0, Math.ceil((sync.lastChange + AUTO_BACKUP_MS - Date.now()) / 60000)); txt.textContent = left > 0 ? `Backup om ${left} min` : 'Backup venter'; }
+  else if (sync.lastBackup) { dot.classList.add('ok'); txt.textContent = 'Synket ' + new Date(sync.lastBackup).toLocaleTimeString('nb-NO', { hour:'2-digit', minute:'2-digit' }); }
+  else { txt.textContent = 'Ikke synket'; }
+  renderStatusBox();
+}
+function tick() {
+  // Ved konflikt venter vi på brukerens valg; andre feil (nett o.l.) prøves igjen etter 5 min
+  const retryOk = !sync.error || (!sync.conflict && Date.now() - (sync.errorAt || 0) >= 5 * 60 * 1000);
+  if (sync.dirty && !sync.busy && retryOk && ready() && Date.now() - sync.lastChange >= AUTO_BACKUP_MS && navigator.onLine !== false) backup(false);
+  renderSync();
+}
+$('#syncChip').onclick = () => showView('innst');
+
+/* ================= Info ================= */
+$('#infoBtn').onclick = () => {
+  $('#sheetBody').innerHTML = `<div class="info"><h2>Utgifter <span class="ver">v${APP_VERSION}</span></h2>
+    <p style="color:var(--mut);font-size:14px;line-height:1.5">Oversikt over faste utgifter med prishistorikk. Årlige, halvårlige og kvartalsvise beløp regnes om til per måned. Dataene ligger lokalt på enheten og tas backup av til ditt private GitHub-repo.</p>
+    <h3>Endringslogg</h3>${CHANGELOG.map(c => `<b>v${c.v}</b> <span style="color:var(--mut);font-size:13px">${c.d}</span><ul>${c.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`).join('')}
+    <button class="btn" id="infoClose">Lukk</button></div>`;
+  $('#infoClose').onclick = closeSheet; openSheet();
+};
+
+/* ================= Navigasjon ================= */
+function showView(v) {
+  currentView = v;
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $('#fab').style.display = v === 'oversikt' ? '' : 'none';
+  renderAll(); window.scrollTo(0, 0);
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => showView(b.dataset.v));
+$('#fab').onclick = () => openItem(null);
+function renderAll() {
+  if (currentView === 'oversikt') renderOversikt();
+  if (currentView === 'historikk') renderHistorikk();
+  if (currentView === 'innst') renderInnst();
+  renderSync();
+}
+
+/* ================= Oppstart ================= */
+$('#verLbl').textContent = 'v' + APP_VERSION;
+renderAll();
+setInterval(tick, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderAll(); tick(); } });
+window.addEventListener('online', tick);
+if (ready() && !data.items.length && !sync.dirty && !sync.remoteSha) restore(false); else tick();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

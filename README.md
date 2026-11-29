@@ -1,1 +1,28 @@
-# Utgifter.io
+# Utgifter
+
+Oversikt over faste månedlige utgifter med prishistorikk.
+App: https://kilemann.github.io/utgifter.io/
+
+- Ren HTML/CSS/JS, ingen avhengigheter, fungerer offline (PWA)
+- Data lagres lokalt i nettleseren (localStorage)
+- Backup som `utgifter.json` til et **privat** repo (standard `kilemann/utgifter-data`) via GitHub Contents API
+
+## Oppsett av backup
+1. GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token
+2. Repository access: *Only select repositories* → `utgifter-data`
+3. Permissions → Repository → *Contents: Read and write*
+4. Lim inn tokenen under Innstillinger i appen og trykk «Lagre og test tilkobling»
+
+Tokenen lagres bare lokalt på enheten. Dette repoet inneholder ingen utgiftsdata.
+
+## Dataformat
+```json
+{ "schema": 1,
+  "categories": [{ "id": "bolig", "name": "Bolig", "icon": "🏠", "color": "#2dd4bf" }],
+  "items": [{ "id": "…", "name": "Bilforsikring", "cat": "forsikring", "freq": "y",
+              "note": "", "end": null,
+              "prices": [{ "from": "2025-01", "amount": 5400 }, { "from": "2026-01", "amount": 6100 }] }] }
+```
+`freq`: `m` måned, `q` kvartal, `h` halvår, `y` år. Beløp er per frekvens; appen deler på 1/3/6/12.
+
+Se [CHANGELOG.md](CHANGELOG.md).
