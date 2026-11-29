@@ -1,7 +1,7 @@
 # Utgifter
 
 Oversikt over faste månedlige utgifter med prishistorikk.
-App: https://kilemann.github.io/utgifter.io/
+App: https://kilemann.github.io/Utgifter.io/
 
 - Ren HTML/CSS/JS, ingen avhengigheter, fungerer offline (PWA)
 - Data lagres lokalt i nettleseren (localStorage)
