@@ -49,6 +49,18 @@ main{max-width:640px;margin:0 auto;padding:16px}
 .pill{background:rgba(0,0,0,.25);border-radius:14px;padding:10px 12px}
 .pill .k{font-size:12px;color:var(--mut)} .pill .v{font-size:17px;font-weight:700;margin-top:2px}
 .up{color:var(--up)} .down{color:var(--down)}
+.inc{display:block;width:100%;text-align:left;margin-top:14px;background:var(--card);border-radius:var(--r);padding:16px;border:1px solid rgba(255,255,255,.04)}
+.inc-top{display:flex;justify-content:space-between;align-items:baseline}
+.inc-top .k{font-size:13px;color:var(--mut)}
+.inc-top .v{font-size:24px;font-weight:800;letter-spacing:-.5px}
+.bar{height:12px;border-radius:99px;background:rgba(74,222,128,.18);overflow:hidden;margin:12px 0 10px;display:flex}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:99px}
+.bar.over{background:rgba(239,68,68,.25)}
+.bar.over i{background:var(--err)}
+.inc-rows{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:14px;color:var(--mut)}
+.inc-rows span:nth-child(even){text-align:right;color:var(--txt)}
+.inc-rows span.up{color:var(--up)} .inc-rows span.down{color:var(--down)}
+.inc-add{display:flex;align-items:center;gap:10px;color:var(--acc);font-weight:600}
 
 /* donut */
 .card{background:var(--card);border-radius:var(--r);padding:16px;margin-top:14px;border:1px solid rgba(255,255,255,.04)}
@@ -186,8 +198,9 @@ nav button.on{color:var(--acc)}
 <script>
 'use strict';
 /* ================= Konstanter ================= */
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const CHANGELOG = [
+  { v:'1.2.0', d:'2026-11-29', items:['Inntekt per måned (netto) med historikk – trykk på kortet under totalen','«Til overs per måned» med andel av inntekten som går til faste utgifter','Ny graf i Historikk: til overs per måned over tid'] },
   { v:'1.1.0', d:'2026-11-29', items:['Kategorier kan trekkes sammen og utvides – trykk på kategorinavnet','«Skjul alle / Vis alle» over utgiftslista','Sammentrukket kategori viser antall utgifter og sum','Valget huskes på enheten'] },
   { v:'1.0.1', d:'2026-11-29', items:['Tydeligere melding ved tilkoblingstest når backup-fila ikke er opprettet ennå','Meldinger vises lenger, så de rekker å bli lest'] },
   { v:'1.0.0', d:'2026-11-29', items:[
@@ -260,6 +273,8 @@ function priceAt(it, ym) {
 }
 const monthlyAt = (it, ym) => { const p = priceAt(it, ym); return p ? p.amount / DIV[it.freq] : 0; };
 const totalAt = ym => data.items.reduce((s, it) => s + monthlyAt(it, ym), 0);
+const incomeList = () => Array.isArray(data.income) ? data.income : (data.income = []);
+function incomeAt(ym) { let v = null; for (const e of [...incomeList()].sort((a, b) => a.from.localeCompare(b.from))) { if (e.from <= ym) v = e.amount; else break; } return v; }
 const catOf = id => data.categories.find(c => c.id === id) || { id:'?', name:'Uten kategori', icon:'❔', color:'#64748b' };
 const firstYm = () => data.items.flatMap(i => i.prices.map(p => p.from)).sort()[0] || ymNow();
 
@@ -294,6 +309,23 @@ function renderOversikt() {
       <div class="pill"><div class="k">Siste 12 mnd</div><div class="v num ${diff > 0.5 ? 'up' : diff < -0.5 ? 'down' : ''}">${prev ? (diff >= 0 ? '+' : '') + kr(diff) + ' <small style="font-weight:500">(' + pct(diffPct) + ')</small>' : '–'}</div></div>
     </div></div>`;
 
+  const inc = incomeAt(now);
+  if (inc != null) {
+    const left = inc - total, share = inc > 0 ? total / inc * 100 : 100;
+    const incPrev = incomeAt(ymAdd(now, -12));
+    const leftPrev = incPrev != null ? incPrev - prev : null;
+    h += `<button class="inc" id="incCard">
+      <div class="inc-top"><span class="k">Til overs per måned</span><span class="v num ${left < 0 ? 'up' : 'down'}">${left >= 0 ? '' : '−'}${kr(Math.abs(left))}</span></div>
+      <div class="bar ${left < 0 ? 'over' : ''}"><i style="width:${Math.min(share, 100)}%"></i></div>
+      <div class="inc-rows">
+        <span>Inntekt (netto)</span><span class="num">${kr(inc)}</span>
+        <span>Faste utgifter</span><span class="num">${kr(total)} · ${Math.round(share)} %</span>
+        ${leftPrev != null && Math.abs(left - leftPrev) >= 0.5 ? `<span>Endring siste 12 mnd</span><span class="num ${left - leftPrev < 0 ? 'up' : 'down'}">${left - leftPrev > 0 ? '+' : ''}${kr(left - leftPrev)}</span>` : ''}
+      </div></button>`;
+  } else {
+    h += `<button class="inc" id="incCard"><span class="inc-add">＋ Legg inn inntekt per måned <span style="color:var(--mut);font-weight:400;font-size:13px">– se hva som blir til overs</span></span></button>`;
+  }
+
   if (withSum.length) h += `<div class="card"><h3>Fordeling</h3><div class="donut-wrap">${donut(withSum, total)}
       <div class="legend">${withSum.map(g => `<div><i style="background:${g.c.color}"></i><span>${esc(g.c.name)}</span><span class="num">${Math.round(g.sum / total * 100)} %</span></div>`).join('')}</div></div></div>`;
 
@@ -324,6 +356,7 @@ function renderOversikt() {
     h += `</div></div></div></div>`;
   }
   el.innerHTML = h;
+  $('#incCard').onclick = openIncome;
   el.querySelectorAll('.cat-h').forEach(b => b.onclick = () => {
     const cat = b.closest('.cat'), id = cat.dataset.cat;
     const closed = cat.classList.toggle('closed');
@@ -441,6 +474,40 @@ function saveItem() {
   closeSheet(); commit();
   toast(e._new ? 'Utgift lagt til' : 'Lagret');
 }
+let incEdit = null;
+function openIncome() {
+  const now = ymNow();
+  incEdit = { list: JSON.parse(JSON.stringify(incomeList())), amount: incomeAt(now) ?? '', from: now };
+  renderIncome(); openSheet();
+  if (incEdit.amount === '') setTimeout(() => $('#iAmount')?.focus(), 280);
+}
+function renderIncome() {
+  const e = incEdit, ps = [...e.list].sort((a, b) => b.from.localeCompare(a.from));
+  $('#sheetBody').innerHTML = `<h2>Inntekt per måned</h2>
+    <div class="note" style="margin-top:0">Netto – det som kommer inn på konto etter skatt. Endrer du beløpet, lagres det som nytt beløp fra valgt måned, så historikken blir riktig.</div>
+    <div class="row2">
+      <div><label>Beløp (kr /mnd)</label><input id="iAmount" type="number" inputmode="decimal" step="any" value="${e.amount}" placeholder="0"></div>
+      <div><label>Gjelder fra</label><input id="iFrom" type="month" value="${e.from}"></div>
+    </div>
+    ${ps.length ? `<label>Historikk</label><div class="hist">${ps.map(p => `<div><span>${ymLbl(p.from)}</span><span class="num">${kr(p.amount)}</span><span></span><button class="x" data-del="${p.from}" aria-label="Slett">×</button></div>`).join('')}</div>` : ''}
+    <button class="btn pri" id="iSave">Lagre</button>
+    <button class="btn" id="iCancel">Avbryt</button>`;
+  const upd = () => { e.amount = $('#iAmount').value; e.from = $('#iFrom').value; };
+  $('#sheetBody').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { upd(); e.list = e.list.filter(p => p.from !== b.dataset.del); renderIncome(); });
+  $('#iCancel').onclick = closeSheet;
+  $('#iSave').onclick = () => {
+    upd();
+    const a = parseFloat(String(e.amount).replace(',', '.')), from = e.from || ymNow();
+    if (a >= 0 && e.amount !== '') {
+      const sorted = [...e.list].sort((x, y) => x.from.localeCompare(y.from));
+      let at = null; for (const p of sorted) { if (p.from <= from) at = p; else break; }
+      if (at && at.from === from) at.amount = a;
+      else if (!at || at.amount !== a) e.list.push({ from, amount: a });
+    }
+    data.income = e.list.sort((x, y) => x.from.localeCompare(y.from));
+    closeSheet(); commit(); toast('Inntekt lagret');
+  };
+}
 function openSheet() { $('#backdrop').classList.add('on'); $('#sheet').classList.add('on'); }
 function closeSheet() { $('#backdrop').classList.remove('on'); $('#sheet').classList.remove('on'); }
 $('#backdrop').onclick = closeSheet;
@@ -454,6 +521,9 @@ function renderHistorikk() {
   const months = []; for (let m = start; m <= now; m = ymAdd(m, 1)) months.push(m);
   if (months.length < 2) months.unshift(ymAdd(now, -1));
   const vals = months.map(totalAt);
+  const hasInc = incomeList().length > 0;
+  const lefts = hasInc ? months.map(m => { const i = incomeAt(m); return i == null ? null : i - totalAt(m); }) : [];
+  const leftMonths = months.filter((m, i) => lefts[i] != null), leftVals = lefts.filter(v => v != null);
 
   // største endringer siste 12 mnd
   const ref = ymAdd(now, -12);
@@ -470,6 +540,9 @@ function renderHistorikk() {
       ${lineChart(months, vals)}
       <div class="tip" id="tip">Trykk på grafen for å se en måned</div>
     </div>
+    ${leftVals.length >= 2 ? `<div class="card"><h3>Til overs per måned (inntekt − utgifter)</h3>
+      ${lineChart(leftMonths, leftVals, 'chart2', ['#4ade80', '#2dd4bf'])}
+      <div class="tip" id="tip2">Trykk på grafen for å se en måned</div></div>` : ''}
     <div class="card"><h3>Endring siste 12 måneder</h3>
       <div class="hero-row" style="margin-top:0">
         <div class="pill"><div class="k">${ymLbl(ref)}</div><div class="v num">${kr(tRef)}</div></div>
@@ -481,14 +554,19 @@ function renderHistorikk() {
     </div>`;
   el.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { histRange = +b.dataset.r; renderHistorikk(); });
   bindChart(months, vals);
+  if (leftVals.length >= 2) bindChart(leftMonths, leftVals, 'chart2', 'tip2', i => {
+    const m = leftMonths[i];
+    return `${ymLbl(m)}: <b class="num">${kr(leftVals[i])}</b> til overs <span style="color:var(--mut)">(inntekt ${kr(incomeAt(m))})</span>`;
+  });
 }
 // Y-akse: minst 5 % luft rundt verdiene, så små økninger synes uten å bli overdrevet
 function yScale(vals) {
   const hi = Math.max(...vals), lo = Math.min(...vals);
-  const pad = Math.max((hi - lo) * 0.5, hi * 0.05, 50);
+  const pad = Math.max((hi - lo) * 0.5, Math.abs(hi) * 0.05, 50);
+  if (lo < 0) return [lo - pad, hi + pad * 0.4];
   return [Math.max(0, lo - pad), hi + pad * 0.4];
 }
-function lineChart(months, vals) {
+function lineChart(months, vals, id = 'chart', col = ['#2dd4bf', '#8b5cf6']) {
   const W = 600, H = 240, pl = 8, pr = 8, pt = 16, pb = 28;
   const [mn, mx] = yScale(vals);
   const x = i => pl + i * (W - pl - pr) / (months.length - 1);
@@ -496,20 +574,22 @@ function lineChart(months, vals) {
   // trappetrinn – prisen gjelder hele måneden
   let d = `M${x(0)},${y(vals[0])}`;
   for (let i = 1; i < vals.length; i++) d += ` H${x(i)} V${y(vals[i])}`;
-  const area = d + ` V${H - pb} H${x(0)} Z`;
+  const base = mn < 0 && mx > 0 ? y(0) : H - pb;
+  const area = d + ` V${base} H${x(0)} Z`;
   const step = Math.ceil(months.length / 6);
   const lbls = months.map((m, i) => (i % step === 0 || i === months.length - 1) && !(i !== months.length - 1 && months.length - 1 - i < step * 0.8) ? `<text x="${x(i)}" y="${H - 8}" fill="#8b93a7" font-size="13" text-anchor="${i === 0 ? 'start' : i === months.length - 1 ? 'end' : 'middle'}">${ymShort(m)}</text>` : '').join('');
   const grid = [0, 0.5, 1].map(f => { const v = mn + (mx - mn) * f; return `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="#2a3142" stroke-dasharray="3 5"/><text x="${W - pr}" y="${y(v) - 5}" fill="#8b93a7" font-size="12" text-anchor="end">${Math.round(v).toLocaleString('nb-NO')}</text>`; }).join('');
-  return `<svg class="chart" id="chart" viewBox="0 0 ${W} ${H}">
-    <defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2dd4bf" stop-opacity=".35"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></linearGradient>
-    <linearGradient id="gl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>
-    ${grid}<path d="${area}" fill="url(#ga)"/><path d="${d}" fill="none" stroke="url(#gl)" stroke-width="3" stroke-linejoin="round"/>
-    ${lbls}<line id="cur" x1="0" x2="0" y1="${pt}" y2="${H - pb}" stroke="#e9edf5" stroke-opacity=".4" visibility="hidden"/>
-    <circle id="curDot" r="6" fill="#e9edf5" stroke="#0e1016" stroke-width="2" visibility="hidden"/>
-    <rect x="0" y="0" width="${W}" height="${H}" fill="transparent" id="hit"/></svg>`;
+  const zero = mn < 0 && mx > 0 ? `<line x1="${pl}" x2="${W - pr}" y1="${y(0)}" y2="${y(0)}" stroke="#ef4444" stroke-opacity=".6"/>` : '';
+  return `<svg class="chart" id="${id}" viewBox="0 0 ${W} ${H}">
+    <defs><linearGradient id="${id}-ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col[0]}" stop-opacity=".35"/><stop offset="1" stop-color="${col[1]}" stop-opacity="0"/></linearGradient>
+    <linearGradient id="${id}-gl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${col[0]}"/><stop offset="1" stop-color="${col[1]}"/></linearGradient></defs>
+    ${grid}${zero}<path d="${area}" fill="url(#${id}-ga)"/><path d="${d}" fill="none" stroke="url(#${id}-gl)" stroke-width="3" stroke-linejoin="round"/>
+    ${lbls}<line class="cur" x1="0" x2="0" y1="${pt}" y2="${H - pb}" stroke="#e9edf5" stroke-opacity=".4" visibility="hidden"/>
+    <circle class="curDot" r="6" fill="#e9edf5" stroke="#0e1016" stroke-width="2" visibility="hidden"/>
+    <rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/></svg>`;
 }
-function bindChart(months, vals) {
-  const svg = $('#chart'); if (!svg) return;
+function bindChart(months, vals, id = 'chart', tipId = 'tip', fmt = null) {
+  const svg = document.getElementById(id); if (!svg) return;
   const W = 600, H = 240, pl = 8, pr = 8, pt = 16, pb = 28;
   const [mn, mx] = yScale(vals);
   const show = ev => {
@@ -518,11 +598,11 @@ function bindChart(months, vals) {
     const i = Math.max(0, Math.min(months.length - 1, Math.round((px - pl) / ((W - pl - pr) / (months.length - 1)))));
     const cx = pl + i * (W - pl - pr) / (months.length - 1);
     const cy = pt + (1 - (vals[i] - mn) / (mx - mn)) * (H - pt - pb);
-    const cur = $('#cur'), dot = $('#curDot');
+    const cur = svg.querySelector('.cur'), dot = svg.querySelector('.curDot');
     cur.setAttribute('x1', cx); cur.setAttribute('x2', cx); cur.setAttribute('visibility', 'visible');
     dot.setAttribute('cx', cx); dot.setAttribute('cy', cy); dot.setAttribute('visibility', 'visible');
     const prev = i > 0 ? vals[i] - vals[i - 1] : 0;
-    $('#tip').innerHTML = `${ymLbl(months[i])}: <b class="num">${kr(vals[i])}</b>/mnd${Math.abs(prev) >= 0.5 ? ` <span class="${prev > 0 ? 'up' : 'down'}">(${prev > 0 ? '+' : ''}${kr(prev)})</span>` : ''}`;
+    document.getElementById(tipId).innerHTML = fmt ? fmt(i) : `${ymLbl(months[i])}: <b class="num">${kr(vals[i])}</b>/mnd${Math.abs(prev) >= 0.5 ? ` <span class="${prev > 0 ? 'up' : 'down'}">(${prev > 0 ? '+' : ''}${kr(prev)})</span>` : ''}`;
   };
   svg.addEventListener('pointerdown', show);
   svg.addEventListener('pointermove', ev => { if (ev.buttons || ev.pointerType === 'mouse') show(ev); });
@@ -593,6 +673,7 @@ function importJson(ev) {
 }
 function validate(d) {
   if (!d || !Array.isArray(d.items) || !Array.isArray(d.categories)) throw new Error('mangler items/categories');
+  if (d.income != null && !Array.isArray(d.income)) throw new Error('ugyldig inntekt');
   for (const i of d.items) if (!i.id || !Array.isArray(i.prices) || !DIV[i.freq]) throw new Error('ugyldig utgift');
 }
 

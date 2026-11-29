@@ -19,10 +19,11 @@ Tokenen lagres bare lokalt på enheten. Dette repoet inneholder ingen utgiftsdat
 ```json
 { "schema": 1,
   "categories": [{ "id": "bolig", "name": "Bolig", "icon": "🏠", "color": "#2dd4bf" }],
+  "income": [{ "from": "2025-01", "amount": 42000 }],
   "items": [{ "id": "…", "name": "Bilforsikring", "cat": "forsikring", "freq": "y",
               "note": "", "end": null,
               "prices": [{ "from": "2025-01", "amount": 5400 }, { "from": "2026-01", "amount": 6100 }] }] }
 ```
-`freq`: `m` måned, `q` kvartal, `h` halvår, `y` år. Beløp er per frekvens; appen deler på 1/3/6/12.
+`income` er netto per måned med «gjelder fra»-måned. `freq`: `m` måned, `q` kvartal, `h` halvår, `y` år. Beløp er per frekvens; appen deler på 1/3/6/12.
 
 Se [CHANGELOG.md](CHANGELOG.md).

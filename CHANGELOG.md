@@ -1,5 +1,10 @@
 # Endringslogg – Utgifter
 
+## v1.2.0 – 2026-11-29
+- Inntekt per måned (netto) med historikk – trykk på kortet under totalen
+- «Til overs per måned» med andel av inntekten som går til faste utgifter
+- Ny graf i Historikk: til overs per måned over tid
+
 ## v1.1.0 – 2026-11-29
 - Kategorier kan trekkes sammen og utvides – trykk på kategorinavnet
 - «Skjul alle / Vis alle» over utgiftslista
