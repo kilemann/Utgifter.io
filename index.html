@@ -62,9 +62,24 @@ main{max-width:640px;margin:0 auto;padding:16px}
 
 /* liste */
 .cat{margin-top:18px}
-.cat-h{display:flex;align-items:center;gap:8px;padding:0 4px 8px;font-size:14px;color:var(--mut)}
+.cat-h{display:flex;align-items:center;gap:8px;width:100%;padding:8px 6px 8px 4px;font-size:14px;color:var(--mut);border-radius:14px;transition:background .2s,padding .2s;text-align:left}
 .cat-h b{color:var(--txt);font-weight:600}
+.cat-h .cnt{font-size:12px;opacity:0;transition:opacity .2s}
 .cat-h .sum{margin-left:auto}
+.cat-h .chev{width:18px;height:18px;flex:none;transition:transform .25s;opacity:.7}
+.cat.closed .cat-h{background:var(--card);padding:14px 12px 14px 14px;border:1px solid rgba(255,255,255,.04)}
+.cat.closed .cat-h .sum{color:var(--txt);font-weight:600}
+.cat.closed .cat-h .cnt{opacity:1}
+.cat.closed .chev{transform:rotate(-90deg)}
+.items-wrap{display:grid;grid-template-rows:1fr;transition:grid-template-rows .25s ease}
+.items-wrap>div{min-height:0;overflow:hidden}
+.cat.closed .items-wrap{grid-template-rows:0fr}
+.cat.closed .items{border-color:transparent}
+.cat.closed{margin-top:10px}
+#v-oversikt{padding-bottom:80px}
+.list-h{display:flex;align-items:center;margin-top:22px;padding:0 4px}
+.list-h h3{margin:0;font-size:15px;color:var(--mut);font-weight:600}
+.list-h button{margin-left:auto;font-size:13px;color:var(--acc);padding:6px 4px}
 .items{background:var(--card);border-radius:var(--r);overflow:hidden;border:1px solid rgba(255,255,255,.04)}
 .item{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:13px 14px;width:100%;text-align:left;border-bottom:1px solid var(--line)}
 .item:last-child{border-bottom:0}
@@ -171,8 +186,9 @@ nav button.on{color:var(--acc)}
 <script>
 'use strict';
 /* ================= Konstanter ================= */
-const APP_VERSION = '1.0.1';
+const APP_VERSION = '1.1.0';
 const CHANGELOG = [
+  { v:'1.1.0', d:'2026-11-29', items:['Kategorier kan trekkes sammen og utvides – trykk på kategorinavnet','«Skjul alle / Vis alle» over utgiftslista','Sammentrukket kategori viser antall utgifter og sum','Valget huskes på enheten'] },
   { v:'1.0.1', d:'2026-11-29', items:['Tydeligere melding ved tilkoblingstest når backup-fila ikke er opprettet ennå','Meldinger vises lenger, så de rekker å bli lest'] },
   { v:'1.0.0', d:'2026-11-29', items:[
     'Første versjon',
@@ -188,7 +204,7 @@ const DIV = { m:1, q:3, h:6, y:12 };
 const FREQ_LBL = { m:'Måned', q:'Kvartal', h:'Halvår', y:'År' };
 const FREQ_SHORT = { m:'/mnd', q:'/kvartal', h:'/halvår', y:'/år' };
 const AUTO_BACKUP_MS = 30 * 60 * 1000;
-const LS_DATA = 'utgifter.data.v1', LS_CFG = 'utgifter.cfg.v1', LS_SYNC = 'utgifter.sync.v1';
+const LS_UI = 'utgifter.ui.v1', LS_DATA = 'utgifter.data.v1', LS_CFG = 'utgifter.cfg.v1', LS_SYNC = 'utgifter.sync.v1';
 
 const DEFAULT_CATS = [
   { id:'bolig', name:'Bolig', icon:'🏠', color:'#2dd4bf' },
@@ -224,6 +240,7 @@ let sync = Object.assign({ dirty:false, lastChange:0, lastBackup:0, remoteSha:nu
 sync.busy = false;
 let currentView = 'oversikt';
 let histRange = 24;
+let ui = Object.assign({ collapsed: [] }, load(LS_UI, {}));
 
 function commit() {
   data.updated = new Date().toISOString();
@@ -280,10 +297,14 @@ function renderOversikt() {
   if (withSum.length) h += `<div class="card"><h3>Fordeling</h3><div class="donut-wrap">${donut(withSum, total)}
       <div class="legend">${withSum.map(g => `<div><i style="background:${g.c.color}"></i><span>${esc(g.c.name)}</span><span class="num">${Math.round(g.sum / total * 100)} %</span></div>`).join('')}</div></div></div>`;
 
-  for (const g of byCat) {
-    if (!g.items.length) continue;
+  const shown = byCat.filter(g => g.items.length);
+  const allClosed = shown.every(g => ui.collapsed.includes(g.c.id));
+  h += `<div class="list-h"><h3>Utgifter</h3><button id="toggleAll">${allClosed ? 'Vis alle' : 'Skjul alle'}</button></div>`;
+  for (const g of shown) {
     const items = [...g.items].sort((a, b) => (!!isEnded(a, now) - !!isEnded(b, now)) || monthlyAt(b, now) - monthlyAt(a, now));
-    h += `<div class="cat"><div class="cat-h"><span>${g.c.icon}</span><b>${esc(g.c.name)}</b><span class="sum num">${kr(g.sum)}/mnd</span></div><div class="items">`;
+    const closed = ui.collapsed.includes(g.c.id);
+    h += `<div class="cat ${closed ? 'closed' : ''}" data-cat="${g.c.id}"><button class="cat-h" aria-expanded="${!closed}"><span>${g.c.icon}</span><b>${esc(g.c.name)}</b><span class="cnt">· ${g.items.length}</span><span class="sum num">${kr(g.sum)}/mnd</span>
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button><div class="items-wrap"><div><div class="items">`;
     for (const it of items) {
       const p = priceAt(it, now);
       const ended = isEnded(it, now);
@@ -300,9 +321,24 @@ function renderOversikt() {
         <span><div class="n">${esc(it.name)}</div><div class="s">${sub}${it.note ? ' · ' + esc(it.note) : ''}</div></span>
         <span class="a num">${ended || upcoming ? '–' : kr(m)}<div class="s">${chg}${p ? 'fra ' + ymShort(p.from) : ''}</div></span></button>`;
     }
-    h += `</div></div>`;
+    h += `</div></div></div></div>`;
   }
   el.innerHTML = h;
+  el.querySelectorAll('.cat-h').forEach(b => b.onclick = () => {
+    const cat = b.closest('.cat'), id = cat.dataset.cat;
+    const closed = cat.classList.toggle('closed');
+    b.setAttribute('aria-expanded', !closed);
+    ui.collapsed = closed ? [...new Set([...ui.collapsed, id])] : ui.collapsed.filter(x => x !== id);
+    save(LS_UI, ui); updToggleAll();
+  });
+  const updToggleAll = () => { const all = [...el.querySelectorAll('.cat')].every(c => c.classList.contains('closed')); $('#toggleAll').textContent = all ? 'Vis alle' : 'Skjul alle'; };
+  $('#toggleAll').onclick = () => {
+    const cats = [...el.querySelectorAll('.cat')];
+    const close = !cats.every(c => c.classList.contains('closed'));
+    cats.forEach(c => { c.classList.toggle('closed', close); c.querySelector('.cat-h').setAttribute('aria-expanded', !close); });
+    ui.collapsed = close ? cats.map(c => c.dataset.cat) : [];
+    save(LS_UI, ui); updToggleAll();
+  };
   el.querySelectorAll('.item').forEach(b => b.onclick = () => openItem(b.dataset.id));
 }
 const isEnded = (it, ym) => it.end && ym > it.end;

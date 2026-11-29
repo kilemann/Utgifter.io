@@ -1,5 +1,11 @@
 # Endringslogg – Utgifter
 
+## v1.1.0 – 2026-11-29
+- Kategorier kan trekkes sammen og utvides – trykk på kategorinavnet
+- «Skjul alle / Vis alle» over utgiftslista
+- Sammentrukket kategori viser antall utgifter og sum
+- Valget huskes på enheten
+
 ## v1.0.1 – 2026-11-29
 - Tydeligere melding ved tilkoblingstest når backup-fila ikke er opprettet ennå
 - Meldinger vises lenger, så de rekker å bli lest

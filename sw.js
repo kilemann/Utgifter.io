@@ -1,6 +1,6 @@
 // Utgifter service worker – app-skallet caches for offline bruk.
 // Kall mot api.github.com går alltid rett på nettet.
-const CACHE = 'utgifter-v1.0.1';
+const CACHE = 'utgifter-v1.1.0';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
