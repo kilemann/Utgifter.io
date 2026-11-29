@@ -5,11 +5,11 @@ App: https://kilemann.github.io/Utgifter.io/
 
 - Ren HTML/CSS/JS, ingen avhengigheter, fungerer offline (PWA)
 - Data lagres lokalt i nettleseren (localStorage)
-- Backup som `utgifter.json` til et **privat** repo (standard `kilemann/utgifter-data`) via GitHub Contents API
+- Backup som `utgifter.json` til et **privat** repo (fylles inn under Innstillinger) via GitHub Contents API
 
 ## Oppsett av backup
 1. GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token
-2. Repository access: *Only select repositories* → `utgifter-data`
+2. Repository access: *Only select repositories* → ditt private data-repo
 3. Permissions → Repository → *Contents: Read and write*
 4. Lim inn tokenen under Innstillinger i appen og trykk «Lagre og test tilkobling»
 

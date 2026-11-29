@@ -1,5 +1,9 @@
 # Endringslogg – Utgifter
 
+## v1.2.1 – 2026-11-29
+- GitHub-bruker og repo er tomme som standard – hver bruker fyller inn sitt eget (lagrede innstillinger beholdes)
+- `package.json` med versjon (vises på samlesiden)
+
 ## v1.2.0 – 2026-11-29
 - Inntekt per måned (netto) med historikk – trykk på kortet under totalen
 - «Til overs per måned» med andel av inntekten som går til faste utgifter

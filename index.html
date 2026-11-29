@@ -198,8 +198,9 @@ nav button.on{color:var(--acc)}
 <script>
 'use strict';
 /* ================= Konstanter ================= */
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 const CHANGELOG = [
+  { v:'1.2.1', d:'2026-11-29', items:['GitHub-bruker og repo er tomme som standard – hver bruker fyller inn sitt eget (lagrede innstillinger beholdes)'] },
   { v:'1.2.0', d:'2026-11-29', items:['Inntekt per måned (netto) med historikk – trykk på kortet under totalen','«Til overs per måned» med andel av inntekten som går til faste utgifter','Ny graf i Historikk: til overs per måned over tid'] },
   { v:'1.1.0', d:'2026-11-29', items:['Kategorier kan trekkes sammen og utvides – trykk på kategorinavnet','«Skjul alle / Vis alle» over utgiftslista','Sammentrukket kategori viser antall utgifter og sum','Valget huskes på enheten'] },
   { v:'1.0.1', d:'2026-11-29', items:['Tydeligere melding ved tilkoblingstest når backup-fila ikke er opprettet ennå','Meldinger vises lenger, så de rekker å bli lest'] },
@@ -248,7 +249,7 @@ function save(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } ca
 /* ================= Tilstand ================= */
 let data = load(LS_DATA, null);
 if (!data || !Array.isArray(data.items)) data = { schema: 1, categories: DEFAULT_CATS.map(c => ({ ...c })), items: [] };
-let cfg = Object.assign({ owner:'kilemann', repo:'utgifter-data', path:'utgifter.json', branch:'main', token:'' }, load(LS_CFG, {}));
+let cfg = Object.assign({ owner:'', repo:'', path:'utgifter.json', branch:'main', token:'' }, load(LS_CFG, {}));
 let sync = Object.assign({ dirty:false, lastChange:0, lastBackup:0, remoteSha:null, error:null, busy:false }, load(LS_SYNC, {}));
 sync.busy = false;
 let currentView = 'oversikt';
@@ -615,13 +616,13 @@ function renderInnst() {
     <div class="card"><h3>☁️ Backup til GitHub</h3>
       <div class="status-box" id="stBox"></div>
       <div class="row2"><button class="btn pri" id="bBackup">Ta backup nå</button><button class="btn" id="bRestore">Hent fra GitHub</button></div>
-      <label>Eier</label><input id="cOwner" value="${esc(cfg.owner)}" autocapitalize="off" autocomplete="off">
-      <div class="row2"><div><label>Repo (privat)</label><input id="cRepo" value="${esc(cfg.repo)}" autocapitalize="off" autocomplete="off"></div>
+      <label>GitHub-bruker</label><input id="cOwner" value="${esc(cfg.owner)}" placeholder="brukernavn" autocapitalize="off" autocomplete="off">
+      <div class="row2"><div><label>Repo (privat)</label><input id="cRepo" value="${esc(cfg.repo)}" placeholder="mitt-private-repo" autocapitalize="off" autocomplete="off"></div>
       <div><label>Fil</label><input id="cPath" value="${esc(cfg.path)}" autocapitalize="off" autocomplete="off"></div></div>
       <label>Branch</label><input id="cBranch" value="${esc(cfg.branch)}" autocapitalize="off" autocomplete="off">
       <label>Tilgangstoken</label><input id="cToken" type="password" value="${esc(cfg.token)}" placeholder="github_pat_…" autocomplete="off">
       <button class="btn" id="bTest">Lagre og test tilkobling</button>
-      <div class="note">Lag en <b>fine-grained personal access token</b> på GitHub (Settings → Developer settings → Fine-grained tokens) med <i>Only select repositories</i> = <code>${esc(cfg.repo)}</code> og <i>Contents: Read and write</i>. Tokenen lagres bare i nettleseren på denne enheten.<br><br>
+      <div class="note">Lag en <b>fine-grained personal access token</b> på GitHub (Settings → Developer settings → Fine-grained tokens) med <i>Only select repositories</i> = ${cfg.repo ? `<code>${esc(cfg.repo)}</code>` : 'ditt private repo'} og <i>Contents: Read and write</i>. Tokenen lagres bare i nettleseren på denne enheten.<br><br>
       Backup tas automatisk 30 min etter siste endring mens appen er åpen. Lukkes appen før det, tas backupen neste gang du åpner den.</div>
     </div>
     <div class="card"><h3>🏷️ Kategorier</h3><div id="catList"></div>

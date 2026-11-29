@@ -1,0 +1,6 @@
+{
+  "name": "utgifter",
+  "version": "1.2.1",
+  "private": true,
+  "description": "Oversikt over faste månedlige utgifter med prishistorikk"
+}
