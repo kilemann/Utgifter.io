@@ -1,5 +1,9 @@
 # Endringslogg – Utgifter
 
+## v1.4.1 – 2026-11-30
+- Søkefelt og sortering står på linje
+- Beløp i detaljer brytes ikke over to linjer
+
 ## v1.4.0 – 2026-11-30
 - Søk i utgifter – treffer navn, notat, kategori, detaljer og beløp, med uthevede treff
 - Sortering: beløp, navn A–Å eller sist endret

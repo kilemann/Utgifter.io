@@ -93,7 +93,7 @@ main{max-width:640px;margin:0 auto;padding:16px}
 .list-h h3{margin:0;font-size:15px;color:var(--mut);font-weight:600}
 .list-h button{margin-left:auto;font-size:13px;color:var(--acc);padding:6px 4px}
 .tools{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px}
-.srch{position:relative}
+.srch{position:relative;margin:0}
 .srch svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--mut);pointer-events:none}
 .srch input{padding-left:38px;padding-right:36px;background:var(--card)}
 .srch input::-webkit-search-cancel-button{display:none}
@@ -219,8 +219,9 @@ nav button.on{color:var(--acc)}
 <script>
 'use strict';
 /* ================= Konstanter ================= */
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.4.1';
 const CHANGELOG = [
+  { v:'1.4.1', d:'2026-11-30', items:['Søkefelt og sortering står på linje','Beløp i detaljer brytes ikke over to linjer'] },
   { v:'1.4.0', d:'2026-11-30', items:['Søk i utgifter – treffer navn, notat, kategori, detaljer og beløp, med uthevede treff','Sortering: beløp, navn A–Å eller sist endret','Antall treff og sum per måned for søket'] },
   { v:'1.3.0', d:'2026-11-30', items:['Detaljer på hver utgift: egne felt som egenandel, bonus, polisenummer, rente osv.','Forslag til felt ut fra kategorien, pluss «Eget felt»','Detaljene vises under utgiften i lista','Rettet: «Avsluttet»-valget ble nullstilt hvis du byttet frekvens før du lagret','Småfiks: «Siste 12 mnd» farges ikke når det mangler data, ryddigere inntektsknapp'] },
   { v:'1.2.1', d:'2026-11-29', items:['GitHub-bruker og repo er tomme som standard – hver bruker fyller inn sitt eget (lagrede innstillinger beholdes)'] },
