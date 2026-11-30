@@ -1,5 +1,10 @@
 # Endringslogg – Utgifter
 
+## v1.4.0 – 2026-11-30
+- Søk i utgifter – treffer navn, notat, kategori, detaljer og beløp, med uthevede treff
+- Sortering: beløp, navn A–Å eller sist endret
+- Antall treff og sum per måned for søket
+
 ## v1.3.0 – 2026-11-30
 - Detaljer på hver utgift: egne felt som egenandel, bonus, polisenummer, rente osv.
 - Forslag til felt ut fra kategorien, pluss «Eget felt»

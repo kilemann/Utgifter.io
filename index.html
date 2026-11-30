@@ -92,6 +92,20 @@ main{max-width:640px;margin:0 auto;padding:16px}
 .list-h{display:flex;align-items:center;margin-top:22px;padding:0 4px}
 .list-h h3{margin:0;font-size:15px;color:var(--mut);font-weight:600}
 .list-h button{margin-left:auto;font-size:13px;color:var(--acc);padding:6px 4px}
+.tools{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px}
+.srch{position:relative}
+.srch svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--mut);pointer-events:none}
+.srch input{padding-left:38px;padding-right:36px;background:var(--card)}
+.srch input::-webkit-search-cancel-button{display:none}
+.srch .clr{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;color:var(--mut);font-size:18px;display:none}
+.srch.has .clr{display:block}
+.tools select{width:auto;background:var(--card);padding:0 10px;font-size:14px;height:46px}
+.srch input{height:46px}
+.item .d b{white-space:nowrap}
+.hits{font-size:13px;color:var(--mut);margin:10px 4px 0}
+.searching .cat-h{pointer-events:none}
+.searching .chev{display:none}
+mark{background:rgba(45,212,191,.28);color:inherit;border-radius:3px;padding:0 1px}
 .items{background:var(--card);border-radius:var(--r);overflow:hidden;border:1px solid rgba(255,255,255,.04)}
 .item{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:13px 14px;width:100%;text-align:left;border-bottom:1px solid var(--line)}
 .item:last-child{border-bottom:0}
@@ -205,8 +219,9 @@ nav button.on{color:var(--acc)}
 <script>
 'use strict';
 /* ================= Konstanter ================= */
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 const CHANGELOG = [
+  { v:'1.4.0', d:'2026-11-30', items:['Søk i utgifter – treffer navn, notat, kategori, detaljer og beløp, med uthevede treff','Sortering: beløp, navn A–Å eller sist endret','Antall treff og sum per måned for søket'] },
   { v:'1.3.0', d:'2026-11-30', items:['Detaljer på hver utgift: egne felt som egenandel, bonus, polisenummer, rente osv.','Forslag til felt ut fra kategorien, pluss «Eget felt»','Detaljene vises under utgiften i lista','Rettet: «Avsluttet»-valget ble nullstilt hvis du byttet frekvens før du lagret','Småfiks: «Siste 12 mnd» farges ikke når det mangler data, ryddigere inntektsknapp'] },
   { v:'1.2.1', d:'2026-11-29', items:['GitHub-bruker og repo er tomme som standard – hver bruker fyller inn sitt eget (lagrede innstillinger beholdes)'] },
   { v:'1.2.0', d:'2026-11-29', items:['Inntekt per måned (netto) med historikk – trykk på kortet under totalen','«Til overs per måned» med andel av inntekten som går til faste utgifter','Ny graf i Historikk: til overs per måned over tid'] },
@@ -273,7 +288,8 @@ let sync = Object.assign({ dirty:false, lastChange:0, lastBackup:0, remoteSha:nu
 sync.busy = false;
 let currentView = 'oversikt';
 let histRange = 24;
-let ui = Object.assign({ collapsed: [] }, load(LS_UI, {}));
+let ui = Object.assign({ collapsed: [], sort: 'amount' }, load(LS_UI, {}));
+let query = '';
 
 function commit() {
   data.updated = new Date().toISOString();
@@ -349,13 +365,68 @@ function renderOversikt() {
   if (withSum.length) h += `<div class="card"><h3>Fordeling</h3><div class="donut-wrap">${donut(withSum, total)}
       <div class="legend">${withSum.map(g => `<div><i style="background:${g.c.color}"></i><span>${esc(g.c.name)}</span><span class="num">${Math.round(g.sum / total * 100)} %</span></div>`).join('')}</div></div></div>`;
 
-  const shown = byCat.filter(g => g.items.length);
-  const allClosed = shown.every(g => ui.collapsed.includes(g.c.id));
-  h += `<div class="list-h"><h3>Utgifter</h3><button id="toggleAll">${allClosed ? 'Vis alle' : 'Skjul alle'}</button></div>`;
-  for (const g of shown) {
-    const items = [...g.items].sort((a, b) => (!!isEnded(a, now) - !!isEnded(b, now)) || monthlyAt(b, now) - monthlyAt(a, now));
-    const closed = ui.collapsed.includes(g.c.id);
-    h += `<div class="cat ${closed ? 'closed' : ''}" data-cat="${g.c.id}"><button class="cat-h" aria-expanded="${!closed}"><span>${g.c.icon}</span><b>${esc(g.c.name)}</b><span class="cnt">· ${g.items.length}</span><span class="sum num">${kr(g.sum)}/mnd</span>
+  h += `<div class="list-h"><h3>Utgifter</h3><button id="toggleAll"></button></div>
+    <div class="tools">
+      <label class="srch ${query ? 'has' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Søk i utgifter…" value="${esc(query)}" autocomplete="off" enterkeyhint="search"><button class="clr" id="qClr" aria-label="Tøm søk">×</button></label>
+      <select id="sortSel" aria-label="Sorter">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}" ${k === ui.sort ? 'selected' : ''}>${v.lbl}</option>`).join('')}</select>
+    </div><div id="list"></div>`;
+  el.innerHTML = h;
+  $('#incCard').onclick = openIncome;
+  const q = $('#q');
+  q.addEventListener('input', () => { query = q.value; q.parentElement.classList.toggle('has', !!query); renderList(); });
+  $('#qClr').onclick = () => { query = ''; q.value = ''; q.parentElement.classList.remove('has'); renderList(); q.focus(); };
+  $('#sortSel').onchange = e => { ui.sort = e.target.value; save(LS_UI, ui); renderList(); };
+  $('#toggleAll').onclick = () => {
+    if (query) return;
+    const cats = [...$('#list').querySelectorAll('.cat')];
+    const close = !cats.every(c => c.classList.contains('closed'));
+    cats.forEach(c => { c.classList.toggle('closed', close); c.querySelector('.cat-h').setAttribute('aria-expanded', !close); });
+    ui.collapsed = close ? cats.map(c => c.dataset.cat) : [];
+    save(LS_UI, ui); updToggleAll();
+  };
+  renderList();
+}
+
+const SORTS = {
+  amount:  { lbl: 'Beløp',       fn: (a, b, now) => monthlyAt(b, now) - monthlyAt(a, now) },
+  name:    { lbl: 'Navn A–Å',    fn: (a, b) => a.name.localeCompare(b.name, 'nb') },
+  changed: { lbl: 'Sist endret', fn: (a, b) => (b.changed || '').localeCompare(a.changed || '') }
+};
+const searchText = it => [it.name, it.note, catOf(it.cat).name, ...(it.details || []).flatMap(d => [d.k, d.v]), ...it.prices.map(p => String(p.amount))].join(' ').toLowerCase();
+// Korte søkeord (1–2 tegn) treffer bare starten av et ord, lengre ord treffer hvor som helst (sammensatte ord)
+const reEsc = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const wordRe = w => w.length <= 2 ? `(?<![\\p{L}\\p{N}])${reEsc(w)}` : reEsc(w);
+const wordHit = (t, w) => new RegExp(wordRe(w), 'iu').test(t);
+function hl(text) {
+  const raw = String(text ?? ''), words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return esc(raw);
+  const re = new RegExp('(' + words.map(wordRe).join('|') + ')', 'giu');
+  return raw.split(re).map((part, i) => i % 2 ? `<mark>${esc(part)}</mark>` : esc(part)).join('');
+}
+function updToggleAll() {
+  const b = $('#toggleAll'); if (!b) return;
+  if (query) { b.style.visibility = 'hidden'; return; }
+  b.style.visibility = '';
+  const cats = [...$('#list').querySelectorAll('.cat')];
+  b.textContent = cats.length && cats.every(c => c.classList.contains('closed')) ? 'Vis alle' : 'Skjul alle';
+}
+function renderList() {
+  const now = ymNow(), box = $('#list'); if (!box) return;
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const match = it => !words.length || (t => words.every(w => wordHit(t, w)))(searchText(it));
+  const sortFn = (SORTS[ui.sort] || SORTS.amount).fn;
+  const groups = data.categories.map(c => ({ c, all: data.items.filter(i => i.cat === c.id) }));
+  const orphan = data.items.filter(i => !data.categories.some(c => c.id === i.cat));
+  if (orphan.length) groups.push({ c: catOf('?'), all: orphan });
+  let hits = 0, hitSum = 0, h = '';
+  for (const g of groups) {
+    const items = g.all.filter(match).sort((a, b) => (!!isEnded(a, now) - !!isEnded(b, now)) || sortFn(a, b, now) || monthlyAt(b, now) - monthlyAt(a, now));
+    if (!items.length) continue;
+    const sum = items.reduce((s, i) => s + monthlyAt(i, now), 0);
+    hits += items.length; hitSum += sum;
+    const closed = !words.length && ui.collapsed.includes(g.c.id);
+    h += `<div class="cat ${closed ? 'closed' : ''}" data-cat="${g.c.id}"><button class="cat-h" aria-expanded="${!closed}"><span>${g.c.icon}</span><b>${esc(g.c.name)}</b><span class="cnt">· ${words.length ? items.length + ' av ' + g.all.length : g.all.length}</span><span class="sum num">${kr(sum)}/mnd</span>
       <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button><div class="items-wrap"><div><div class="items">`;
     for (const it of items) {
       const p = priceAt(it, now);
@@ -366,33 +437,32 @@ function renderOversikt() {
       let sub = it.freq === 'm' ? 'Månedlig' : (p ? kr(p.amount) + FREQ_SHORT[it.freq] : FREQ_LBL[it.freq]);
       if (ended) sub = 'Avsluttet ' + ymLbl(it.end);
       if (upcoming) { const f = sortedPrices(it)[0]; sub = 'Starter ' + ymLbl(f.from); }
+      if (ui.sort === 'changed' && it.changed) sub += ' · endret ' + new Date(it.changed).toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' });
       let chg = '';
       if (p && prevP) { const d = (p.amount - prevP.amount) / prevP.amount * 100; if (Math.abs(d) >= 0.05) chg = `<span class="${d > 0 ? 'up' : 'down'}">${pct(d)}</span> · `; }
+      const dets = it.details || [];
+      // ved søk: vis detaljene som traff først
+      const shownDets = words.length ? [...dets].sort((a, b) => (words.some(w => wordHit(b.k + ' ' + b.v, w)) - words.some(w => wordHit(a.k + ' ' + a.v, w)))) : dets;
       h += `<button class="item ${ended || upcoming ? 'ended' : ''}" data-id="${it.id}">
         <span class="ico" style="background:${g.c.color}22">${g.c.icon}</span>
-        <span><div class="n">${esc(it.name)}</div><div class="s">${sub}${it.note ? ' · ' + esc(it.note) : ''}</div>${(it.details || []).length ? `<div class="d">${it.details.slice(0, 3).map(d => `${esc(d.k)} <b>${esc(d.v)}</b>`).join(' · ')}${it.details.length > 3 ? ` · +${it.details.length - 3}` : ''}</div>` : ''}</span>
+        <span><div class="n">${hl(it.name)}</div><div class="s">${sub}${it.note ? ' · ' + hl(it.note) : ''}</div>${dets.length ? `<div class="d">${shownDets.slice(0, 3).map(d => `${hl(d.k)} <b>${hl(d.v)}</b>`).join(' · ')}${dets.length > 3 ? ` · +${dets.length - 3}` : ''}</div>` : ''}</span>
         <span class="a num">${ended || upcoming ? '–' : kr(m)}<div class="s">${chg}${p ? 'fra ' + ymShort(p.from) : ''}</div></span></button>`;
     }
     h += `</div></div></div></div>`;
   }
-  el.innerHTML = h;
-  $('#incCard').onclick = openIncome;
-  el.querySelectorAll('.cat-h').forEach(b => b.onclick = () => {
+  if (words.length) h = `<div class="hits">${hits ? `${hits} treff · <span class="num">${kr(hitSum)}</span>/mnd` : 'Ingen utgifter passer søket'}</div>` + h;
+  box.innerHTML = h;
+  box.classList.toggle('searching', !!words.length);
+  box.querySelectorAll('.cat-h').forEach(b => b.onclick = () => {
+    if (query.trim()) return;
     const cat = b.closest('.cat'), id = cat.dataset.cat;
     const closed = cat.classList.toggle('closed');
     b.setAttribute('aria-expanded', !closed);
     ui.collapsed = closed ? [...new Set([...ui.collapsed, id])] : ui.collapsed.filter(x => x !== id);
     save(LS_UI, ui); updToggleAll();
   });
-  const updToggleAll = () => { const all = [...el.querySelectorAll('.cat')].every(c => c.classList.contains('closed')); $('#toggleAll').textContent = all ? 'Vis alle' : 'Skjul alle'; };
-  $('#toggleAll').onclick = () => {
-    const cats = [...el.querySelectorAll('.cat')];
-    const close = !cats.every(c => c.classList.contains('closed'));
-    cats.forEach(c => { c.classList.toggle('closed', close); c.querySelector('.cat-h').setAttribute('aria-expanded', !close); });
-    ui.collapsed = close ? cats.map(c => c.dataset.cat) : [];
-    save(LS_UI, ui); updToggleAll();
-  };
-  el.querySelectorAll('.item').forEach(b => b.onclick = () => openItem(b.dataset.id));
+  box.querySelectorAll('.item').forEach(b => b.onclick = () => openItem(b.dataset.id));
+  updToggleAll();
 }
 const isEnded = (it, ym) => it.end && ym > it.end;
 function priceBefore(it, ym) {
@@ -515,7 +585,7 @@ function saveItem() {
   const endChk = $('#fEnded');
   e.end = endChk && endChk.checked ? ($('#fEnd').value || ymNow()) : null;
   const details = e.details.map(d => ({ k: (d.k || '').trim(), v: (d.v || '').trim() })).filter(d => d.k && d.v);
-  const clean = { id: e.id, name, cat: e.cat, freq: e.freq, note: e.note.trim(), end: e.end, prices: sortedPrices(e), ...(details.length ? { details } : {}) };
+  const clean = { id: e.id, name, cat: e.cat, freq: e.freq, note: e.note.trim(), end: e.end, prices: sortedPrices(e), ...(details.length ? { details } : {}), changed: new Date().toISOString() };
   const idx = data.items.findIndex(i => i.id === e.id);
   if (idx >= 0) data.items[idx] = clean; else data.items.push(clean);
   closeSheet(); commit();
