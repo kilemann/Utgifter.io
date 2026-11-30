@@ -60,7 +60,7 @@ main{max-width:640px;margin:0 auto;padding:16px}
 .inc-rows{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:14px;color:var(--mut)}
 .inc-rows span:nth-child(even){text-align:right;color:var(--txt)}
 .inc-rows span.up{color:var(--up)} .inc-rows span.down{color:var(--down)}
-.inc-add{display:flex;align-items:center;gap:10px;color:var(--acc);font-weight:600}
+.inc-add{display:flex;flex-direction:column;gap:2px;color:var(--acc);font-weight:600}
 
 /* donut */
 .card{background:var(--card);border-radius:var(--r);padding:16px;margin-top:14px;border:1px solid rgba(255,255,255,.04)}
@@ -138,6 +138,13 @@ nav button.on{color:var(--acc)}
 .hist div{display:grid;grid-template-columns:1fr auto auto 32px;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px}
 .hist div:last-child{border-bottom:0}
 .hist .x{color:var(--mut);font-size:18px}
+.det{display:grid;grid-template-columns:38% 1fr 32px;gap:8px;margin-top:8px;align-items:center}
+.det input{padding:10px 12px}
+.det .x{color:var(--mut);font-size:20px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips button{padding:7px 12px;border-radius:99px;background:var(--card);border:1px dashed var(--line);font-size:13px;color:var(--acc)}
+.item .d{font-size:12px;color:var(--mut);margin-top:3px;opacity:.85}
+.item .d b{font-weight:500;color:#b7bfcf}
 .chk{display:flex;align-items:center;gap:10px;margin-top:16px;font-size:15px}
 .chk input{width:22px;height:22px;accent-color:var(--acc)}
 
@@ -198,8 +205,9 @@ nav button.on{color:var(--acc)}
 <script>
 'use strict';
 /* ================= Konstanter ================= */
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.3.0';
 const CHANGELOG = [
+  { v:'1.3.0', d:'2026-11-30', items:['Detaljer på hver utgift: egne felt som egenandel, bonus, polisenummer, rente osv.','Forslag til felt ut fra kategorien, pluss «Eget felt»','Detaljene vises under utgiften i lista','Rettet: «Avsluttet»-valget ble nullstilt hvis du byttet frekvens før du lagret','Småfiks: «Siste 12 mnd» farges ikke når det mangler data, ryddigere inntektsknapp'] },
   { v:'1.2.1', d:'2026-11-29', items:['GitHub-bruker og repo er tomme som standard – hver bruker fyller inn sitt eget (lagrede innstillinger beholdes)'] },
   { v:'1.2.0', d:'2026-11-29', items:['Inntekt per måned (netto) med historikk – trykk på kortet under totalen','«Til overs per måned» med andel av inntekten som går til faste utgifter','Ny graf i Historikk: til overs per måned over tid'] },
   { v:'1.1.0', d:'2026-11-29', items:['Kategorier kan trekkes sammen og utvides – trykk på kategorinavnet','«Skjul alle / Vis alle» over utgiftslista','Sammentrukket kategori viser antall utgifter og sum','Valget huskes på enheten'] },
@@ -229,6 +237,17 @@ const DEFAULT_CATS = [
   { id:'lan', name:'Lån', icon:'🏦', color:'#fb923c' },
   { id:'annet', name:'Annet', icon:'📦', color:'#94a3b8' }
 ];
+
+const DETAIL_SUGGEST = {
+  forsikring: ['Selskap', 'Polisenummer', 'Egenandel', 'Bonus', 'Kjørelengde', 'Dekning', 'Fornyes'],
+  transport:  ['Regnr', 'Selskap', 'Bonus', 'Kjørelengde', 'EU-kontroll'],
+  bolig:      ['Selskap', 'Kundenummer', 'Forfall'],
+  strom:      ['Selskap', 'Avtaletype', 'Kundenummer', 'Målepunkt-ID'],
+  abonnement: ['Selskap', 'Bindingstid til', 'Konto / e-post'],
+  lan:        ['Bank', 'Rente', 'Lånenummer', 'Nedbetalt'],
+  _:          ['Selskap', 'Kundenummer', 'Forfall', 'Kontakt']
+};
+const DETAIL_HINT = { 'Egenandel':'f.eks. 4 000 kr', 'Bonus':'f.eks. 75 %', 'Rente':'f.eks. 5,2 %', 'Kjørelengde':'f.eks. 16 000 km', 'Fornyes':'f.eks. 1. mars', 'Bindingstid til':'f.eks. juni 2027', 'Regnr':'f.eks. EL 12345', 'Dekning':'f.eks. kasko' };
 
 /* ================= Hjelpere ================= */
 const $ = s => document.querySelector(s);
@@ -307,7 +326,7 @@ function renderOversikt() {
     <div class="big num">${kr(total).replace(' kr', '')}<small>kr</small></div>
     <div class="hero-row">
       <div class="pill"><div class="k">Per år</div><div class="v num">${kr(total * 12)}</div></div>
-      <div class="pill"><div class="k">Siste 12 mnd</div><div class="v num ${diff > 0.5 ? 'up' : diff < -0.5 ? 'down' : ''}">${prev ? (diff >= 0 ? '+' : '') + kr(diff) + ' <small style="font-weight:500">(' + pct(diffPct) + ')</small>' : '–'}</div></div>
+      <div class="pill"><div class="k">Siste 12 mnd</div><div class="v num ${!prev ? '' : diff > 0.5 ? 'up' : diff < -0.5 ? 'down' : ''}">${prev ? (diff >= 0 ? '+' : '') + kr(diff) + ' <small style="font-weight:500">(' + pct(diffPct) + ')</small>' : '–'}</div></div>
     </div></div>`;
 
   const inc = incomeAt(now);
@@ -324,7 +343,7 @@ function renderOversikt() {
         ${leftPrev != null && Math.abs(left - leftPrev) >= 0.5 ? `<span>Endring siste 12 mnd</span><span class="num ${left - leftPrev < 0 ? 'up' : 'down'}">${left - leftPrev > 0 ? '+' : ''}${kr(left - leftPrev)}</span>` : ''}
       </div></button>`;
   } else {
-    h += `<button class="inc" id="incCard"><span class="inc-add">＋ Legg inn inntekt per måned <span style="color:var(--mut);font-weight:400;font-size:13px">– se hva som blir til overs</span></span></button>`;
+    h += `<button class="inc" id="incCard"><span class="inc-add">＋ Legg inn inntekt per måned<span style="color:var(--mut);font-weight:400;font-size:13px">Se hva som blir til overs etter faste utgifter</span></span></button>`;
   }
 
   if (withSum.length) h += `<div class="card"><h3>Fordeling</h3><div class="donut-wrap">${donut(withSum, total)}
@@ -351,7 +370,7 @@ function renderOversikt() {
       if (p && prevP) { const d = (p.amount - prevP.amount) / prevP.amount * 100; if (Math.abs(d) >= 0.05) chg = `<span class="${d > 0 ? 'up' : 'down'}">${pct(d)}</span> · `; }
       h += `<button class="item ${ended || upcoming ? 'ended' : ''}" data-id="${it.id}">
         <span class="ico" style="background:${g.c.color}22">${g.c.icon}</span>
-        <span><div class="n">${esc(it.name)}</div><div class="s">${sub}${it.note ? ' · ' + esc(it.note) : ''}</div></span>
+        <span><div class="n">${esc(it.name)}</div><div class="s">${sub}${it.note ? ' · ' + esc(it.note) : ''}</div>${(it.details || []).length ? `<div class="d">${it.details.slice(0, 3).map(d => `${esc(d.k)} <b>${esc(d.v)}</b>`).join(' · ')}${it.details.length > 3 ? ` · +${it.details.length - 3}` : ''}</div>` : ''}</span>
         <span class="a num">${ended || upcoming ? '–' : kr(m)}<div class="s">${chg}${p ? 'fra ' + ymShort(p.from) : ''}</div></span></button>`;
     }
     h += `</div></div></div></div>`;
@@ -392,7 +411,9 @@ function donut(groups, total) {
 let edit = null;
 function openItem(id) {
   const it = id ? data.items.find(i => i.id === id) : null;
-  edit = it ? JSON.parse(JSON.stringify(it)) : { id: uid(), name:'', cat: data.categories[0]?.id || 'annet', freq:'m', note:'', end:null, prices:[] };
+  edit = it ? JSON.parse(JSON.stringify(it)) : { id: uid(), name:'', cat: data.categories[0]?.id || 'annet', freq:'m', note:'', end:null, prices:[], details:[] };
+  if (!Array.isArray(edit.details)) edit.details = [];
+  edit._endOn = !!edit.end; edit._endVal = edit.end || ymAdd(ymNow(), -1);
   edit._new = !it;
   const cur = it ? priceAt(it, ymNow()) || sortedPrices(it).slice(-1)[0] : null;
   edit._amount = cur ? cur.amount : '';
@@ -416,9 +437,10 @@ function renderSheet() {
     <div class="calc" id="fCalc"></div>
     ${!e._new ? `<div class="note">Endrer du prisen, lagres den som en ny pris fra valgt måned – den gamle beholdes i historikken. Samme måned som en eksisterende pris overskriver den.</div>` : ''}
     <label>Notat (valgfritt)</label><input id="fNote" value="${esc(e.note)}" placeholder="F.eks. forfaller i mars">
+    <label>Detaljer</label><div id="fDet"></div>
     ${!e._new && ps.length ? `<label>Prishistorikk</label><div class="hist">${ps.map(p => `<div><span>${ymLbl(p.from)}</span><span class="num">${kr(p.amount)}${FREQ_SHORT[e.freq]}</span><span class="num" style="color:var(--mut)">${kr(p.amount / DIV[e.freq])}/mnd</span><button class="x" data-del="${p.from}" aria-label="Slett pris">×</button></div>`).join('')}</div>` : ''}
-    ${!e._new ? `<label class="chk"><input type="checkbox" id="fEnded" ${e.end ? 'checked' : ''}> Avsluttet (sagt opp)</label>
-      <div id="fEndWrap" style="display:${e.end ? 'block' : 'none'}"><label>Siste måned betalt</label><input id="fEnd" type="month" value="${e.end || ymAdd(ymNow(), -1)}"></div>` : ''}
+    ${!e._new ? `<label class="chk"><input type="checkbox" id="fEnded" ${e._endOn ? 'checked' : ''}> Avsluttet (sagt opp)</label>
+      <div id="fEndWrap" style="display:${e._endOn ? 'block' : 'none'}"><label>Siste måned betalt</label><input id="fEnd" type="month" value="${e._endVal}"></div>` : ''}
     <button class="btn pri" id="fSave">Lagre</button>
     ${!e._new ? `<button class="btn danger" id="fDel">Slett utgift</button>` : ''}
     <button class="btn" id="fCancel">Avbryt</button>`;
@@ -431,6 +453,8 @@ function renderSheet() {
   };
   ['#fName', '#fCat', '#fNote', '#fAmount', '#fFrom'].forEach(s => $(s).addEventListener('input', upd));
   upd();
+  renderDetails();
+  $('#fCat').addEventListener('change', renderDetails);
   $('#fFreq').querySelectorAll('button').forEach(b => b.onclick = () => {
     upd();
     const nf = b.dataset.f; if (nf === e.freq) return;
@@ -445,7 +469,11 @@ function renderSheet() {
   $('#sheetBody').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
     upd(); e.prices = e.prices.filter(p => p.from !== b.dataset.del); renderSheet();
   });
-  const endChk = $('#fEnded'); if (endChk) endChk.onchange = () => { $('#fEndWrap').style.display = endChk.checked ? 'block' : 'none'; };
+  const endChk = $('#fEnded');
+  if (endChk) {
+    endChk.onchange = () => { e._endOn = endChk.checked; $('#fEndWrap').style.display = endChk.checked ? 'block' : 'none'; };
+    $('#fEnd').oninput = () => { e._endVal = $('#fEnd').value; };
+  }
   $('#fCancel').onclick = closeSheet;
   $('#fSave').onclick = () => { upd(); saveItem(); };
   const del = $('#fDel');
@@ -453,6 +481,23 @@ function renderSheet() {
     if (!del.classList.contains('armed')) { del.classList.add('armed'); del.textContent = 'Trykk igjen for å slette'; setTimeout(() => { del.classList.remove('armed'); del.textContent = 'Slett utgift'; }, 3000); return; }
     data.items = data.items.filter(i => i.id !== e.id); closeSheet(); commit(); toast('Utgift slettet');
   };
+}
+function renderDetails() {
+  const e = edit, box = $('#fDet'); if (!box) return;
+  const have = new Set(e.details.map(d => d.k.trim().toLowerCase()));
+  const sugg = (DETAIL_SUGGEST[$('#fCat').value] || DETAIL_SUGGEST._).filter(k => !have.has(k.toLowerCase()));
+  box.innerHTML = e.details.map((d, i) => `<div class="det" data-i="${i}">
+      <input value="${esc(d.k)}" data-f="k" placeholder="Felt" autocomplete="off">
+      <input value="${esc(d.v)}" data-f="v" placeholder="${esc(DETAIL_HINT[d.k] || 'Verdi')}" autocomplete="off">
+      <button class="x" data-rm="${i}" aria-label="Fjern felt">×</button></div>`).join('')
+    + `<div class="chips">${sugg.map(k => `<button data-add="${esc(k)}">+ ${esc(k)}</button>`).join('')}<button data-add="">+ Eget felt</button></div>`;
+  box.querySelectorAll('.det input').forEach(inp => inp.addEventListener('input', () => { e.details[+inp.closest('.det').dataset.i][inp.dataset.f] = inp.value; }));
+  box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { e.details.splice(+b.dataset.rm, 1); renderDetails(); });
+  box.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
+    e.details.push({ k: b.dataset.add, v: '' }); renderDetails();
+    const rows = box.querySelectorAll('.det'), last = rows[rows.length - 1];
+    last.querySelector(b.dataset.add ? '[data-f="v"]' : '[data-f="k"]').focus();
+  });
 }
 function saveItem() {
   const e = edit;
@@ -469,7 +514,8 @@ function saveItem() {
   if (!e.prices.length) { toast('Utgiften må ha minst én pris'); return; }
   const endChk = $('#fEnded');
   e.end = endChk && endChk.checked ? ($('#fEnd').value || ymNow()) : null;
-  const clean = { id: e.id, name, cat: e.cat, freq: e.freq, note: e.note.trim(), end: e.end, prices: sortedPrices(e) };
+  const details = e.details.map(d => ({ k: (d.k || '').trim(), v: (d.v || '').trim() })).filter(d => d.k && d.v);
+  const clean = { id: e.id, name, cat: e.cat, freq: e.freq, note: e.note.trim(), end: e.end, prices: sortedPrices(e), ...(details.length ? { details } : {}) };
   const idx = data.items.findIndex(i => i.id === e.id);
   if (idx >= 0) data.items[idx] = clean; else data.items.push(clean);
   closeSheet(); commit();
@@ -675,6 +721,7 @@ function importJson(ev) {
 function validate(d) {
   if (!d || !Array.isArray(d.items) || !Array.isArray(d.categories)) throw new Error('mangler items/categories');
   if (d.income != null && !Array.isArray(d.income)) throw new Error('ugyldig inntekt');
+  for (const i of d.items) if (i.details != null && !Array.isArray(i.details)) throw new Error('ugyldige detaljer');
   for (const i of d.items) if (!i.id || !Array.isArray(i.prices) || !DIV[i.freq]) throw new Error('ugyldig utgift');
 }
 

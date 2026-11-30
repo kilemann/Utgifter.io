@@ -1,5 +1,12 @@
 # Endringslogg – Utgifter
 
+## v1.3.0 – 2026-11-30
+- Detaljer på hver utgift: egne felt som egenandel, bonus, polisenummer, rente osv.
+- Forslag til felt ut fra kategorien, pluss «Eget felt»
+- Detaljene vises under utgiften i lista
+- Rettet: «Avsluttet»-valget ble nullstilt hvis du byttet frekvens før du lagret
+- Småfiks: «Siste 12 mnd» farges ikke når det mangler data, ryddigere inntektsknapp
+
 ## v1.2.1 – 2026-11-29
 - GitHub-bruker og repo er tomme som standard – hver bruker fyller inn sitt eget (lagrede innstillinger beholdes)
 - `package.json` med versjon (vises på samlesiden)
